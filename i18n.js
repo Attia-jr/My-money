@@ -4,7 +4,7 @@ var get=function(k){try{return localStorage.getItem(k)||''}catch(e){return ''}};
 var L=get('manny-lang')==='ar'?'ar':'en',T=get('manny-theme')||'auto',R=document.documentElement;
 function applyTheme(t){if(t==='light'||t==='dark')R.setAttribute('data-theme',t);else R.removeAttribute('data-theme');
   var dark=t==='dark'||(t!=='light'&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches);
-  document.querySelectorAll('meta[name=theme-color]').forEach(function(m){m.removeAttribute('media');m.content=dark?'#171513':'#e7e4df'})}
+  document.querySelectorAll('meta[name=theme-color]').forEach(function(m){m.removeAttribute('media');m.content=dark?'#0d0e1a':'#f3f4fb'})}
 applyTheme(T);
 document.addEventListener('DOMContentLoaded',function(){applyTheme(T)});
 window.MANNY={lang:L,theme:T,loc:L==='ar'?'ar-EG-u-nu-latn':'en-GB',

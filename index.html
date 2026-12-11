@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Manny</title>
+<title>manny</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Manny">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="theme-color" content="#e7e4df" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#171513" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f3f4fb" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0d0e1a" media="(prefers-color-scheme: dark)">
 <script src="i18n.js"></script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -22,9 +22,9 @@
 /* VOICE: calm, exact, a personal ledger you trust at a glance.
    IDEA: a bank passbook page: ruled lines, stamped totals, one red pen.
    PICTURE: this month's spend, stamped large, over category bars like ruled entries.
-   COLOUR and TYPE: stone ground, black ink, brick red for money out, white panels; Schibsted Grotesk.
+   COLOUR and TYPE: cool light ground, indigo ink, blue-violet brand gradient, red for money out; Schibsted Grotesk, Poppins wordmark.
    LAYOUT: one phone column, month switch on top, bottom tab bar, sheets for editing. */
-:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--panel:light-dark(#fff,#211e1b);--ink:light-dark(#141210,#f1ede7);--mute:light-dark(#6b655d,#a49d93);--line:light-dark(#d6d1c9,#36312c);--red:light-dark(#c8371e,#ef6a4f);--green:light-dark(#2f7a46,#6cc48a);--soft:light-dark(#f3f1ed,#2a2622)}
+:root{color-scheme:light dark;--bg:light-dark(#f3f4fb,#0d0e1a);--panel:light-dark(#fff,#171829);--ink:light-dark(#13142b,#eef0ff);--mute:light-dark(#646884,#9b9ebd);--line:light-dark(#e0e2f0,#2a2c46);--red:light-dark(#d4384c,#ff6b7d);--green:light-dark(#11905a,#5ee0a0);--soft:light-dark(#eef0fa,#20223b);--brand:light-dark(#4f46f5,#8c84ff);--grad:linear-gradient(135deg,#3b5bfd,#7b2ff7)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
@@ -40,7 +40,7 @@ button,select,input,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none}
 .ib{width:44px;height:44px;border-radius:50%;display:grid;place-items:center}
 .ib:hover{background:var(--soft)}
-:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
 .stamp{background:var(--panel);border-radius:18px;padding:22px 20px 18px;border:1px solid var(--line)}
 .stamp .lbl{color:var(--mute);font-size:14px}
 .big{font-size:clamp(40px,12vw,56px);font-weight:700;line-height:1.05;letter-spacing:-.02em;color:var(--red);white-space:nowrap}
@@ -50,7 +50,7 @@ button{cursor:pointer;border:0;background:none}
 .bars{margin-top:14px}
 .bar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:9px 0;border-bottom:1px solid var(--line);width:100%;text-align:start}
 .bar span{white-space:nowrap}.bar i{grid-column:1/-1;height:6px;border-radius:3px;background:var(--soft);overflow:hidden}
-.bar i em{display:block;height:100%;background:var(--red);border-radius:3px}
+.bar i em{display:block;height:100%;background:var(--grad);border-radius:3px}
 .accs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding-bottom:4px}
 .acc{min-width:0;overflow:hidden;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;scroll-snap-align:start;text-align:start}
 .acc small{color:var(--mute);display:block;font-size:13px}.acc b{white-space:nowrap}
@@ -74,9 +74,9 @@ textarea{min-height:140px;resize:vertical}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chips button{min-height:40px;padding:6px 14px;border-radius:20px;border:1px solid var(--line);background:var(--panel)}
 .obk{margin:10px 0;padding:10px 12px;border:1px solid var(--line);border-radius:12px;display:grid;gap:8px}.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chips button[aria-pressed=true]{background:var(--brand);color:#fff;border-color:var(--brand)}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
-.btn{display:block;width:100%;min-height:50px;border-radius:14px;background:var(--ink);color:var(--bg);font-weight:700;margin-top:20px}
+.btn{display:block;width:100%;min-height:50px;border-radius:14px;background:var(--grad);color:#fff;font-weight:700;margin-top:20px}
 .btn.alt{background:var(--panel);color:var(--ink);border:1px solid var(--line)}
 .btn.red{background:none;color:var(--red);border:1px solid var(--line)}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin-top:12px}
@@ -88,8 +88,8 @@ ol.steps{padding-left:22px}ol.steps li{margin:8px 0}
 code{background:var(--soft);padding:1px 6px;border-radius:6px;overflow-wrap:anywhere}
 nav{position:fixed;left:0;right:0;bottom:0;background:var(--panel);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);padding:6px max(6px,env(safe-area-inset-left)) calc(6px + env(safe-area-inset-bottom));z-index:5}
 nav a{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;color:var(--mute);text-decoration:none;min-height:50px;justify-content:center;border-radius:10px}
-nav a[aria-current=page]{color:var(--ink);font-weight:700}
-nav a.plus svg{background:var(--red);color:#fff;border-radius:50%;padding:6px;width:34px;height:34px}
+nav a[aria-current=page]{color:var(--brand);font-weight:700}
+nav a.plus svg{background:var(--grad);color:#fff;border-radius:50%;padding:6px;width:34px;height:34px}
 nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .sheet{position:fixed;inset:0;background:#0006;display:none;align-items:flex-end;justify-content:center;z-index:10}
 .sheet.on{display:flex}@media (prefers-reduced-motion:no-preference){.sheet.on{animation:sfade .25s ease}.sheet.on>div{animation:sup .32s cubic-bezier(.2,.8,.2,1)}@keyframes sfade{from{background:#0000}}@keyframes sup{from{transform:translateY(60px);opacity:.3}}}
@@ -103,18 +103,18 @@ code.tok{word-break:break-all;user-select:all;-webkit-user-select:all}
 /* privacy + lock */
 .hdr{display:flex;align-items:center;gap:6px}.eye{width:36px;height:36px;display:grid;place-items:center;border-radius:10px}
 .eye svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.eye[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.eye[aria-pressed=true]{background:var(--brand);color:#fff}
 body.hide .big,body.hide .acc b,body.hide .row .a,body.hide .trio b,body.hide .bar span:last-child,body.hide .stamp .note{filter:blur(9px);user-select:none}
 .lock{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center}
 .lock h1{font-size:30px}.lock .btn{max-width:320px}
 .pw{position:relative}.pw button{position:absolute;right:8px;top:50%;transform:translateY(-50%);font-size:13px;color:var(--mute);min-height:36px;padding:0 8px}
 .linkbtn{background:none;border:0;color:var(--mute);text-decoration:underline;font-size:14px;min-height:40px;width:100%}
 .switch{display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:8px}
-.switch input{appearance:none;-webkit-appearance:none;flex:none;width:50px;height:30px;border-radius:15px;background:var(--line);position:relative;margin:0;border:0;padding:0;cursor:pointer;transition:background .2s}.switch input::after{content:'';position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0004;transition:left .2s}.switch input:checked{background:#2f8f4e}.switch input:checked::after{left:23px}
+.switch input{appearance:none;-webkit-appearance:none;flex:none;width:50px;height:30px;border-radius:15px;background:var(--line);position:relative;margin:0;border:0;padding:0;cursor:pointer;transition:background .2s}.switch input::after{content:'';position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0004;transition:left .2s}.switch input:checked{background:var(--brand)}.switch input:checked::after{left:23px}
 .sx{position:sticky;top:0;float:right;margin:-4px -4px 0 8px;width:40px;height:40px;border-radius:50%;background:var(--panel);border:1px solid var(--line);font-size:24px;line-height:1;z-index:3;display:grid;place-items:center;color:var(--ink)}
 input[type=date]{-webkit-appearance:none;appearance:none;min-width:0;width:100%;max-width:100%;display:block}
-@font-face{font-family:MannyLogo;src:url(fonts/manny.woff2) format('woff2');font-display:block}
-.wm{direction:ltr;unicode-bidi:isolate;font-family:MannyLogo,Georgia,serif;font-weight:400;letter-spacing:-.5px}.wm i{font-style:normal;color:var(--red,#c2412b)}
+@font-face{font-family:MannyLogo;src:url(fonts/manny-logo.woff2) format('woff2');font-weight:700;font-display:block}
+.wm{direction:ltr;unicode-bidi:isolate;font-family:MannyLogo,"Schibsted Grotesk",sans-serif;font-weight:700;letter-spacing:-.03em;display:inline-flex;align-items:center;gap:.32em}.wm .mk{width:1.12em;height:1.12em;flex:none}
 [dir=rtl] body{font-family:system-ui,-apple-system,"SF Arabic","Segoe UI",Tahoma,sans-serif}
 [dir=rtl] .sx{float:left;margin:-4px 8px 0 -4px}[dir=rtl] .pw button{right:auto;left:8px}
 [dir=rtl] .big small{margin-left:0;margin-right:6px}[dir=rtl] ol.steps{padding-left:0;padding-right:22px}
@@ -130,7 +130,7 @@ h2.cx{cursor:pointer;display:flex;justify-content:space-between;align-items:cent
 </head>
 <body>
 <div class="wrap" id="app">
-  <div class="top"><h1 class="wm" style="font-size:26px">manny<i>.</i></h1><span class="hdr"><span class="status" id="status">Loading…</span><button class="ib eye" id="eye" aria-label="Hide amounts" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></span></div>
+  <div class="top"><h1 class="wm" style="font-size:26px"><img class="mk" src="icons/mark.svg" alt="">manny</h1><span class="hdr"><span class="status" id="status">Loading…</span><button class="ib eye" id="eye" aria-label="Hide amounts" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></span></div>
   <section id="v-home"></section>
   <section id="v-add" hidden></section>
   <section id="v-sms" hidden></section>
@@ -678,7 +678,7 @@ async function enableLock(){if(!window.PublicKeyCredential){toast('Face ID lock 
     localStorage.setItem('mymoney-lock',b64u(c.rawId));toast('Face ID lock is on');return true}catch(e){toast('Face ID lock was not turned on');return false}}
 let hiddenAt=0,locked=false;
 function showLock(){if(!lockId()||locked)return;locked=true;let L=document.createElement('div');L.className='lock';L.id='lockScr';
-  L.innerHTML=`<h1 class="wm" style="font-size:52px">manny<i>.</i></h1><p class="note">Locked</p><button class="btn" id="unl">Unlock with Face ID</button><button class="linkbtn" id="unlPw">Use my password instead</button>`;document.body.append(L);
+  L.innerHTML=`<h1 class="wm" style="font-size:52px"><img class="mk" src="icons/mark.svg" alt="">manny</h1><p class="note">Locked</p><button class="btn" id="unl">Unlock with Face ID</button><button class="linkbtn" id="unlPw">Use my password instead</button>`;document.body.append(L);
   $('#unl').onclick=unlock;$('#unlPw').onclick=async()=>{localStorage.removeItem('mymoney-lock');if(sb)await sb.auth.signOut();localStorage.removeItem(CK);location.reload()}}
 async function unlock(){try{await navigator.credentials.get({publicKey:{challenge:rnd(32),allowCredentials:[{type:'public-key',id:ub64(lockId())}],userVerification:'required',timeout:60000}});
   locked=false;const L=$('#lockScr');if(L)L.remove()}catch(e){toast('Not unlocked. Try again.')}}
@@ -704,7 +704,7 @@ function newPassword(){openSheet(el=>{el.innerHTML=`<h2 style="margin-top:4px">S
   $('#np-s').onclick=async()=>{const v=$('#np').value;if(v.length<8){$('#np-m').textContent='Use at least 8 characters.';return}const r=await sb.auth.updateUser({password:v});if(r.error){$('#np-m').textContent=r.error.message;return}
     history.replaceState(null,'',location.pathname+'#home');closeSheet();toast('Password changed')}})}
 function loginScreen(msg){const W=$('.wrap');W.style.display='none';$('#nav').style.display='none';let L=$('#login');if(!L){L=document.createElement('div');L.id='login';L.className='login';document.body.prepend(L)}
-  L.innerHTML=`<h1 class="wm" style="font-size:52px">manny<i>.</i></h1><p class="note">Sign in to keep your money in one place on all your devices. Each person who signs in sees only their own data.</p>
+  L.innerHTML=`<h1 class="wm" style="font-size:52px"><img class="mk" src="icons/mark.svg" alt="">manny</h1><p class="note">Sign in to keep your money in one place on all your devices. Each person who signs in sees only their own data.</p>
   <label for="l-e">Email</label><input id="l-e" type="email" autocomplete="username" inputmode="email">
   <label for="l-p">Password</label><div class="pw"><input id="l-p" type="password" autocomplete="current-password"><button type="button" id="l-sh">Show</button></div>
   <p class="err" id="l-m">${esc(msg||'')}</p>
