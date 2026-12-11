@@ -33,7 +33,7 @@ var D={
 'No amount found in this message. Add it by hand, or send me this format so I can teach the app.':'مش لاقي مبلغ في الرسالة دي. ضيفها بإيدك.',
 'Ignored: that looks like an ad, not a bank message':'اتجاهلت: دي شكلها إعلان مش رسالة بنك',
 'Everything together':'كله على بعضه','Bank account':'حساب بنكي','Credit card':'كريديت كارد','Wallet / InstaPay':'محفظة / إنستاباي','Installments':'أقساط',
-'Not counted in Total':'مش محسوب في الإجمالي','I have':'معايا','I owe':'عليا','Card limit (EGP)':'ليمت الكارت (ج.م)','e.g. 50000':'مثلًا 50000','I owe this month':'عليا الشهر ده','Total':'الإجمالي','This month: paid':'الشهر ده: اتدفع','Add account':'إضافة حساب','Purchase':'مشتريات',
+'Not counted in Total':'مش محسوب في الإجمالي','I have':'معايا','I owe':'عليا','incl. all debts':'شامل كل الديون','Card limit (EGP)':'ليمت الكارت (ج.م)','e.g. 50000':'مثلًا 50000','I owe this month':'عليا الشهر ده','Total':'الإجمالي','This month: paid':'الشهر ده: اتدفع','Add account':'إضافة حساب','Purchase':'مشتريات',
 'Balances start from the opening balance you set, then add every entry. For SMS, put the bank name and the last 4 digits of the card or account in "SMS match" so messages land in the right account.':'الرصيد بيبدأ من الرصيد اللي كتبته وبعدين بتتضاف عليه كل عملية. علشان الرسائل تروح للحساب الصح، اكتب اسم البنك وآخر 4 أرقام من الكارت في "كلمات الرسائل".',
 'Edit account':'تعديل الحساب','New account':'حساب جديد','Name':'الاسم','CIB, NBE, Cash, InstaPay…':'CIB، الأهلي، كاش، إنستاباي…','Type':'النوع',
 'Loan / installments (car, Souhoola, valU…)':'قرض / أقساط (عربية، سهولة، ڤاليو…)','Amount you owe today (EGP)':'المبلغ اللي عليك النهارده (ج.م)','Balance today (EGP)':'الرصيد النهارده (ج.م)',

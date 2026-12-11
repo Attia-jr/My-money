@@ -423,7 +423,7 @@ function savePending(i,quiet){const p=pending[i];applyAcc(p);const rec={id:p.id,
 function renderAccounts(){
   const total=S.profile.accounts.reduce((s,a)=>s+nowBal(a),0);
   $('#v-accounts').innerHTML=`<h2 style="margin-top:8px">Accounts</h2>
-  <div class="stamp"><div class="lbl">Total</div><div class="big" style="color:var(${total<0?'--red':'--ink'})">${money(total)}</div><div class="trio" style="grid-template-columns:repeat(2,minmax(0,1fr))">${(()=>{const o=haveOwe();return `<div>I have<b class="in">${money(o.have)}</b></div><div>I owe this month<b class="${o.owe?'out':''}">${money(o.owe)}</b></div>`})()}</div><div class="trio"><div>Savings (gold, currency)<b>${money(savTot())}</b></div><div>Investments<b>${money(invTot())}</b></div><div>Everything together<b class="${total+savTot()+invTot()<0?'out':'in'}">${money(total+savTot()+invTot())}</b></div></div></div>
+  <div class="stamp"><div class="lbl">Total</div><div class="big" style="color:var(${total<0?'--red':'--ink'})">${money(total)}</div><div class="trio" style="grid-template-columns:repeat(2,minmax(0,1fr))">${(()=>{const o=haveOwe();return `<div>I have<b class="in">${money(o.have)}</b></div><div>I owe this month<b class="${o.owe?'out':''}">${money(o.owe)}</b></div>`})()}</div><div class="trio"><div>Savings (gold, currency)<b>${money(savTot())}</b></div><div>Investments<b>${money(invTot())}</b></div><div>Everything together<b class="${worth()<0?'out':'in'}">${money(worth())}</b><small style="display:block;font-size:11px">incl. all debts</small></div></div></div>
   <div class="panel" style="margin-top:14px">${S.profile.accounts.map(a=>`<button class="row" data-a="${esc(a.id)}"><span style="display:flex;align-items:center;min-width:0">${logoOf(a)}${esc(a.name)}</span>${planState(a)?`<span class="a" style="color:var(--mute)">${money(balance(a))}</span>`:`<span class="a ${nowBal(a)<0?'out':''}">${money(nowBal(a))}</span>`}<span class="m">${esc({cash:'Cash',bank:'Bank account',card:'Credit card',wallet:'Wallet / InstaPay',loan:'Installments'}[a.type]||a.type)}${a.type==='card'&&a.limit?' · Limit '+money(a.limit)+' · Left '+money(Math.max(0,a.limit+Math.min(0,balance(a)))):''}${planLine(a)}${a.keys?' · SMS match: '+esc(a.keys):''}</span></button>`).join('')}</div>
   ${instHTML()}
   <button class="btn" id="addAcc">Add account</button>
@@ -435,6 +435,7 @@ function renderAccounts(){
 function monthDue(a){const ps=planState(a);if(!ps)return null;const mo=today().slice(0,7);const d=planDues(a).find(x=>x.startsWith(mo));
   const paid=[...S.tx.values()].some(t=>t.kind==='trf'&&t.to===a.id&&t.date.startsWith(mo));return {d,due:d&&d>today()&&!paid&&balance(a)<0?Math.min(a.plan.mon,-balance(a)):0}}
 function cardLine(a){const o=Math.max(0,-balance(a)),L=+a.limit||0;return L?`<small>Limit ${money(L)} · Left ${money(Math.max(0,L-o))}</small>`:''}
+const worth=()=>S.profile.accounts.reduce((t,a)=>t+balance(a),0)+savTot()+invTot();
 function haveOwe(){let have=0,owe=0;for(const a of S.profile.accounts){const b=nowBal(a);if(b>=0)have+=b;else owe-=b}return {have,owe}}
 function nowBal(a){const m=monthDue(a);return m?(m.due?-m.due:0):balance(a)}
 function planLine(a){const ps=planState(a);if(!ps)return '';const m=monthDue(a);const dd=x=>esc(new Date(x+'T12:00').toLocaleDateString(LOC,{day:'numeric',month:'short'}));
