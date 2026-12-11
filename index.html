@@ -92,7 +92,7 @@ nav a[aria-current=page]{color:var(--ink);font-weight:700}
 nav a.plus svg{background:var(--red);color:#fff;border-radius:50%;padding:6px;width:34px;height:34px}
 nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .sheet{position:fixed;inset:0;background:#0006;display:none;align-items:flex-end;justify-content:center;z-index:10}
-.sheet.on{display:flex}
+.sheet.on{display:flex}@media (prefers-reduced-motion:no-preference){.sheet.on{animation:sfade .25s ease}.sheet.on>div{animation:sup .32s cubic-bezier(.2,.8,.2,1)}@keyframes sfade{from{background:#0000}}@keyframes sup{from{transform:translateY(60px);opacity:.3}}}
 .sheet>div{background:var(--bg);width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom))}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(90px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;display:none;gap:14px;align-items:center;z-index:20;max-width:92vw}
 .toast.on{display:flex}.toast button{color:var(--bg);font-weight:700;text-decoration:underline;min-height:36px}
