@@ -510,13 +510,16 @@ function quickParse(raw){let t=normDigits(String(raw||'')).trim();if(!t)return n
 function quickCat(text,kind){if(kind==='inc')return /مرتب|راتب|salary/i.test(text)?'salary':'oinc';const l=text.toLowerCase();for(const k in S.profile.merch)if(l&&k.length>=3&&l.includes(k))return S.profile.merch[k];
   for(const [c,re] of QW)if(re.test(text))return c;const hit=KW.find(([,re])=>re.test(text));return hit?hit[0]:''}
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let REC=null;
-function qaListen(){if(!SR)return;const mic=QA.querySelector('#qaMic');if(REC){try{REC.stop()}catch(e){}return}
+let LIS=false;
+function qaListen(){if(!SR)return;const mic=QA.querySelector('#qaMic');
+  if(REC&&LIS){const old=REC;try{old.stop()}catch(e){}setTimeout(()=>{if(REC===old){try{old.abort()}catch(e){}REC=null;LIS=false;QA.querySelector('#qaMic')&&QA.querySelector('#qaMic').classList.remove('on')}},1200);return}
+  if(REC){try{REC.onend=null;REC.abort()}catch(e){}REC=null}
   const r=new SR();REC=r;r.lang='ar-EG';r.interimResults=true;r.maxAlternatives=1;r.continuous=true;let fin='',sil=null,heard=false;const arm=ms=>{clearTimeout(sil);sil=setTimeout(()=>{try{r.stop()}catch(e){}},ms)};arm(7000);
-  mic.classList.add('on');const inp=QA.querySelector('#qaT');
-  r.onresult=e=>{let txt='',f='';for(const x of e.results){txt+=x[0].transcript+' ';if(x.isFinal)f+=x[0].transcript+' '}inp.value=txt.trim();fin=f.trim()||fin;heard=true;arm(1600)};
-  r.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed')toast('Allow the microphone for this site, then try again')};
-  r.onend=()=>{clearTimeout(sil);REC=null;mic.classList.remove('on');const v=(inp.value||fin).trim();if(v){inp.value='';qaSay(v)}else if(!heard)toast('Didn’t catch that. Tap the mic and talk again')};
-  try{r.start()}catch(e){REC=null;mic.classList.remove('on')}}
+  LIS=true;mic.classList.add('on');const inp=QA.querySelector('#qaT');
+  r.onresult=e=>{let txt='',f='';for(const x of e.results){txt+=x[0].transcript+' ';if(x.isFinal)f+=x[0].transcript+' '}(QA.querySelector('#qaT')||inp).value=txt.trim();fin=f.trim()||fin;heard=true;arm(1600)};
+  r.onerror=e=>{LIS=false;if(e.error==='not-allowed'||e.error==='service-not-allowed')toast('Allow the microphone for this site, then try again')};
+  r.onend=()=>{clearTimeout(sil);if(REC===r)REC=null;LIS=false;const m2=QA.querySelector('#qaMic');if(m2)m2.classList.remove('on');const i2=QA.querySelector('#qaT')||inp;const v=(i2.value||fin).trim();if(v){i2.value='';qaSay(v)}else if(!heard)toast('Didn’t catch that. Tap the mic and talk again')};
+  try{r.start()}catch(e){REC=null;LIS=false;mic.classList.remove('on');toast('Didn’t catch that. Tap the mic and talk again')}}
 let QD=null;const QA=document.createElement('div');QA.className='qa';
 function qaDraw(){const c=QD;QA.innerHTML=`<form class="qa-in" id="qaF" autocomplete="off">${SR?'<button type="button" class="qa-mic" id="qaMic" aria-label="Speak"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>':''}<input id="qaT" enterkeyhint="send" placeholder="${c?(c.need==='amt'?'How much?':c.need==='acc'?'Cash, CIB, card…':'Supermarket, food, fuel…'):'Spent 200 cash on supermarket'}"><button aria-label="Send" type="submit"><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></form>
   ${c?`<div class="qa-ask"><div class="qa-b"><b>${c.need==='amt'?'How much?':c.need==='acc'?'Paid from which account?':c.kind==='inc'?'From where?':'On what?'}</b><span class="note"><bdi dir="ltr">${c.amt?(c.kind==='inc'?'+':'−')+money(c.amt):''}</bdi>${c.acc?' · '+esc((acc(c.acc)||{}).name||''):''}${c.text?' · '+esc(c.text):''}</span></div>
