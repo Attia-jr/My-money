@@ -17,7 +17,7 @@
 <script src="config.js"></script>
 <script src="vendor/supabase.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@600;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE: calm, exact, a personal ledger you trust at a glance.
    IDEA: a bank passbook page: ruled lines, stamped totals, one red pen.
@@ -127,6 +127,71 @@ input[type=date]{-webkit-appearance:none;appearance:none;min-width:0;width:100%;
 .lg{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 4px;border-radius:7px;color:#fff;font:800 9.5px/1 system-ui,-apple-system,sans-serif;letter-spacing:.2px;vertical-align:middle;margin-inline-end:8px;flex:none;direction:ltr}.lg{position:relative;overflow:hidden}.lg img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#fff;opacity:0}.lg.ok img{opacity:1}.lg.ok{border:1px solid var(--line)}.acc .lg{display:grid;width:max-content;min-width:30px;height:30px;font-size:10.5px;margin-bottom:8px}
 h2.cx{cursor:pointer;display:flex;justify-content:space-between;align-items:center;user-select:none;-webkit-user-select:none}h2.cx::after{content:'';width:9px;height:9px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:rotate(45deg);margin:0 6px 4px;transition:transform .2s}h2.cx[aria-expanded=false]::after{transform:rotate(-45deg);margin-bottom:0}.cxh{display:none!important}
 [data-det]{cursor:pointer;border-radius:8px;-webkit-tap-highlight-color:transparent}[data-det]:active{opacity:.55}.trio [data-det] b::after{content:' ›';color:var(--mute);font-weight:400;font-size:.8em}
+
+/* ===== app-grade layer: flat surfaces, bold numbers, pill controls ===== */
+body{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:-.006em;-webkit-font-smoothing:antialiased}
+h1,h2,.big,.amt,.acc b,.lock h1,.mon b{font-family:Poppins,Inter,system-ui,sans-serif}
+h2{font-size:19px;font-weight:700;margin:30px 2px 12px;letter-spacing:-.015em}
+.stamp,.panel,.acc,.card,.switch,.obk,.search,.sx,nav,.chips button,.btn.alt,.btn.red,input,select,textarea{border:0}
+.stamp{border-radius:28px;padding:22px 20px 18px;box-shadow:0 1px 2px #0d0e1a0a,0 8px 28px #3b5bfd0d}
+.stamp .lbl{font-weight:500;font-size:14px}
+.big{font-weight:700;letter-spacing:-.04em;color:var(--ink)}
+.sp2>div+div{border-inline-start:0;background:var(--soft);border-radius:18px;padding:10px 14px;align-self:stretch;display:flex;flex-direction:column;justify-content:center}
+.sp2 .big.sm{font-size:clamp(20px,6.2vw,28px)}
+.trio{border-top:0;background:var(--soft);border-radius:18px;padding:12px 14px;margin-top:12px;gap:10px}
+.trio div{font-size:12.5px;font-weight:500}.trio b{font-family:Poppins,Inter,sans-serif;font-weight:600;font-size:clamp(14px,4.3vw,17px);margin-top:2px}
+.panel{border-radius:24px;padding:4px 16px}
+.row{border-bottom:0;padding:11px 0;gap:1px 12px}
+.row>span:first-of-type{font-weight:600}
+.row .a{font-family:Poppins,Inter,sans-serif;font-weight:600}
+.row .a.out{color:var(--ink)}
+.sw{border-bottom:0}.sw .row{background:var(--panel)}
+.swdel{border-radius:16px;margin:6px 0}
+.row.av2{grid-template-columns:44px minmax(0,1fr) auto}
+.row.av2 .av{grid-row:1/3;align-self:center}
+.av{width:44px;height:44px;border-radius:50%;background:var(--soft);display:grid;place-items:center;color:var(--ink);flex:none}
+.av svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.av.in{background:color-mix(in srgb,var(--green) 14%,transparent);color:var(--green)}
+.av.tr{background:color-mix(in srgb,var(--brand) 12%,transparent);color:var(--brand)}
+.day{font-weight:600;font-size:13px;margin:22px 4px 8px;color:var(--mute)}
+.bar{border-bottom:0;padding:10px 0}.bar span:first-child{font-weight:500}
+.bar i{height:8px;border-radius:4px}.bar i em{background:var(--brand);border-radius:4px}
+.accs{gap:12px}
+.acc{border-radius:22px;padding:16px;box-shadow:0 1px 2px #0d0e1a0a}
+.acc b{font-size:19px;font-weight:600;letter-spacing:-.02em;display:block;margin-top:2px}
+.acc small{font-size:13px}
+.lg{border-radius:50%!important}.acc .lg{width:36px!important;min-width:36px;height:36px;font-size:10px;margin-bottom:12px}.lg img{padding:3px}
+.btn{border-radius:999px;min-height:54px;background:var(--brand);font-weight:600;font-size:16px;letter-spacing:-.01em}
+.btn.alt{background:var(--soft);color:var(--ink)}
+.btn.red{background:color-mix(in srgb,var(--red) 10%,transparent)}
+input,select,textarea,.search{background:var(--panel);border-radius:16px;box-shadow:inset 0 0 0 1.5px var(--line);transition:box-shadow .15s}
+input:focus,select:focus,textarea:focus,.search:focus{outline:none;box-shadow:inset 0 0 0 2px var(--brand)}
+.search{border-radius:999px;padding:12px 18px}
+.amt{font-size:40px;letter-spacing:-.03em}
+label{font-weight:500}
+.seg{border-radius:999px;padding:4px}
+.seg button{border-radius:999px;font-weight:600}
+.seg button[aria-pressed=true]{box-shadow:0 1px 4px #0d0e1a1f}
+.chips button{background:var(--soft);font-weight:500;padding:8px 16px}
+.chips button[aria-pressed=true]{background:var(--brand)}
+.card{border-radius:22px}
+.switch{border-radius:18px;padding:14px 16px}
+.switch input{box-shadow:none}
+.switch input:checked{background:var(--brand)}
+.mon{background:var(--panel);border-radius:999px;padding:2px}
+.mon .ib{width:38px;height:38px}
+.mon b{font-weight:600;font-size:15px}
+.eye{border-radius:50%;background:var(--panel);width:40px;height:40px}
+nav{background:color-mix(in srgb,var(--panel) 88%,transparent);backdrop-filter:saturate(1.6) blur(18px);-webkit-backdrop-filter:saturate(1.6) blur(18px);box-shadow:0 -1px 0 var(--line)}
+nav a{font-weight:500;font-size:11.5px}
+nav a.plus svg{background:var(--brand);width:40px;height:40px;padding:8px;box-shadow:0 6px 16px color-mix(in srgb,var(--brand) 40%,transparent)}
+.sheet>div{border-radius:28px 28px 0 0;padding-top:22px;position:relative}
+.sheet>div::before{content:'';position:absolute;top:8px;left:50%;width:40px;height:5px;margin-left:-20px;border-radius:3px;background:var(--line)}
+.sx{background:var(--soft)}
+.toast{border-radius:999px;padding:12px 20px;font-weight:500}
+.note{line-height:1.45}
+.demo{position:sticky;top:0;z-index:6;display:flex;align-items:center;justify-content:center;gap:12px;padding:calc(8px + env(safe-area-inset-top)) 16px 8px;background:var(--brand);color:#fff;font-size:13.5px;font-weight:500}.demo button{background:#fff3;color:#fff;border-radius:999px;padding:5px 14px;font-weight:600;min-height:32px}
+[dir=rtl] body{font-family:"IBM Plex Sans Arabic",system-ui,-apple-system,"SF Arabic",sans-serif}
 </style>
 </head>
 <body>
@@ -168,8 +233,9 @@ const defaults=()=>({v:1,accounts:[
 const S={profile:defaults(),tx:new Map(),mode:'local',month:today().slice(0,7),view:'home',edited:false};
 let sb=null,me=null,pq=Promise.resolve();
 const CK='mymoney-cache';
-try{const j=JSON.parse(localStorage.getItem(CK)||'null');if(j&&j.profile){S.profile={...defaults(),...j.profile};(j.tx||[]).forEach(t=>S.tx.set(t.id,t));S.cached=true}}catch(e){}
-const saveLocal=()=>{try{localStorage.setItem(CK,JSON.stringify({profile:S.profile,tx:[...S.tx.values()]}))}catch(e){}};
+const DEMO=(()=>{try{if(/[?&]demo\b/.test(location.search))sessionStorage.setItem('manny-demo','1');return sessionStorage.getItem('manny-demo')==='1'}catch(e){return false}})();
+if(!DEMO)try{const j=JSON.parse(localStorage.getItem(CK)||'null');if(j&&j.profile){S.profile={...defaults(),...j.profile};(j.tx||[]).forEach(t=>S.tx.set(t.id,t));S.cached=true}}catch(e){}
+const saveLocal=()=>{if(DEMO)return;try{localStorage.setItem(CK,JSON.stringify({profile:S.profile,tx:[...S.tx.values()]}))}catch(e){}};
 const fail=e=>{console.error(e);status('Not synced');toast('Could not save online. Check your internet and try again.')};
 const stab=v=>Array.isArray(v)?'['+v.map(stab).join(',')+']':v&&typeof v==='object'?'{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+stab(v[k])).join(',')+'}':JSON.stringify(v);
 function saveProfile(){S.edited=true;saveLocal();if(!me)return;const b=JSON.parse(JSON.stringify(S.profile));pq=pq.then(()=>sb.from('profiles').update({data:b,updated_at:new Date().toISOString()}).eq('user_id',me.id).then(r=>{if(r.error)throw r.error;status('Synced')})).catch(fail)}
@@ -376,11 +442,13 @@ function renderHome(){
   document.querySelectorAll('#v-home [data-h]').forEach(b=>b.onclick=()=>editHold(b.dataset.h));if($('#hAddStk'))$('#hAddStk').onclick=()=>editHold(null,'stock');stockPrices();
   bindRows('#v-home');applyCx($('#v-home'));
 }
+const CI={food:'<path d="M7 3v8a2 2 0 0 0 4 0V3M9 11v10M17 3c-2 2-2.5 5-2 8h2v10"/>',groc:'<path d="M3 4h2l2.4 11h10.2L20 7H6.3"/><circle cx="9" cy="19.5" r="1.3"/><circle cx="17" cy="19.5" r="1.3"/>',trans:'<path d="M5 16V11l2-5h10l2 5v5M5 16h14M5 16v2M19 16v2"/><circle cx="8" cy="13.5" r=".6"/><circle cx="16" cy="13.5" r=".6"/>',bills:'<path d="M13 2 5 13h6l-1 9 8-11h-6z"/>',shop:'<path d="M5 8h14l-1 13H6zM9 8V6a3 3 0 0 1 6 0v2"/>',health:'<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',home:'<path d="M4 11 12 4l8 7v9H4zM10 20v-5h4v5"/>',fun:'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3z"/>',family:'<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.3"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0M14.5 19a4 4 0 0 1 6.5-3"/>',edu:'<path d="M4 5h6a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h6z"/>',other:'<circle cx="6" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="18" cy="12" r="1.2"/>',inc:'<path d="M17 7 7 17M7 9v8h8"/>',trf:'<path d="M4 8h14l-3-3M20 16H6l3 3"/>'};
+const avHTML=t=>{const k=t.kind==='inc'?'inc':t.kind==='trf'?'trf':(CI[t.cat]?t.cat:'other');return `<i class="av ${t.kind==='inc'?'in':t.kind==='trf'?'tr':''}" aria-hidden="true"><svg viewBox="0 0 24 24">${CI[k]}</svg></i>`};
 function rowHTML(t){const a=acc(t.acc),c=cat(t.cat);
   const title=t.kind==='trf'?`${esc(a?a.name:'?')} → ${esc((acc(t.to)||{}).name||'?')}`:esc(t.merchant||(c?c.name:'Entry'));
   const sub=t.kind==='trf'?'Transfer'+(t.note?' · '+esc(t.note):''):[c?c.name:'',a?a.name:'',t.note].filter(Boolean).map(esc).join(' · ');
   const cls=t.kind==='exp'?'out':t.kind==='inc'?'in':'';
-  return `<div class="sw"><button class="swdel" data-del="${esc(t.id)}" tabindex="-1">Delete</button><button class="row" data-tx="${esc(t.id)}"><span>${title}</span><span class="a ${cls}">${t.kind==='exp'?'−':t.kind==='inc'?'+':''}${money(t.amt)}</span><span class="m">${sub}${t.src==='sms'?' · SMS':''}</span></button></div>`}
+  return `<div class="sw"><button class="swdel" data-del="${esc(t.id)}" tabindex="-1">Delete</button><button class="row av2" data-tx="${esc(t.id)}">${avHTML(t)}<span>${title}</span><span class="a ${cls}">${t.kind==='exp'?'−':t.kind==='inc'?'+':''}${money(t.amt)}</span><span class="m">${sub}${t.src==='sms'?' · SMS':''}</span></button></div>`}
 function bindRows(scope){document.querySelectorAll(scope+' .row[data-tx]').forEach(r=>{const sw=r.parentElement,isSw=sw.classList.contains('sw');let x0=null,y0=0,dx=0,moved=false,open=0;
   r.onclick=e=>{if(moved){moved=false;return}if(isSw&&sw.dataset.open){shut(sw);return}openSheet(el=>renderAdd(el,S.tx.get(r.dataset.tx)))};
   if(!isSw)return;const del=sw.querySelector('.swdel');
@@ -712,7 +780,7 @@ function loginScreen(msg){const W=$('.wrap');W.style.display='none';$('#nav').st
   <label for="l-e">Email</label><input id="l-e" type="email" autocomplete="username" inputmode="email">
   <label for="l-p">Password</label><div class="pw"><input id="l-p" type="password" autocomplete="current-password"><button type="button" id="l-sh">Show</button></div>
   <p class="err" id="l-m">${esc(msg||'')}</p>
-  <button class="btn" id="l-in">Sign in</button><button class="btn alt" id="l-up">Create account</button><button class="linkbtn" id="l-fg">Forgot password?</button><button class="linkbtn" id="l-lang" data-nt>${ISAR?'English':'العربية'}</button>`;
+  <button class="btn" id="l-in">Sign in</button><button class="btn alt" id="l-up">Create account</button><button class="linkbtn" id="l-fg">Forgot password?</button><button class="linkbtn" id="l-demo">Try it with demo data</button><button class="linkbtn" id="l-lang" data-nt>${ISAR?'English':'العربية'}</button>`;
   $('#l-lang').onclick=()=>MANNY.setLang(ISAR?'en':'ar');
   $('#l-sh').onclick=()=>{const i=$('#l-p');i.type=i.type==='password'?'text':'password';$('#l-sh').textContent=i.type==='password'?'Show':'Hide'};
   $('#l-fg').onclick=async()=>{const email=$('#l-e').value.trim();if(!email){$('#l-m').textContent='Type your email first.';return}
@@ -722,7 +790,7 @@ function loginScreen(msg){const W=$('.wrap');W.style.display='none';$('#nav').st
     if(r.error){$('#l-m').textContent=r.error.message;return}
     if(!r.data.session){$('#l-m').textContent='Check your email to confirm, then sign in here.';return}
     location.reload()};
-  $('#l-in').onclick=()=>go2(false);$('#l-up').onclick=()=>go2(true)}
+  $('#l-demo').onclick=()=>{location.href=location.pathname+'?demo'};$('#l-in').onclick=()=>go2(false);$('#l-up').onclick=()=>go2(true)}
 async function pull(){
   const [p,t]=await Promise.all([sb.from('profiles').select('data,sms_token').eq('user_id',me.id).maybeSingle(),sb.from('tx').select('data').eq('user_id',me.id).limit(100000)]);
   if(p.error)throw p.error;if(t.error)throw t.error;
@@ -737,7 +805,15 @@ async function drainInbox(){const r=await sb.from('inbox').select('id,body').eq(
   if(txts.length)saveMany(txts)}
 let syncing=false;
 async function sync(){if(!me||syncing)return;syncing=true;status('Syncing…');try{await pull();render();await drainInbox();status('Synced')}catch(e){console.error(e);status('Offline')}finally{syncing=false}}
+async function loadDemo(){
+  const j=await (await fetch('demo.json')).json();const base=new Date();
+  S.profile={...defaults(),...j.profile,setup:true};S.tx=new Map();
+  for(const t of j.tx){const d=new Date(base);d.setDate(d.getDate()+t.off);const x={...t,date:ymd(d)};delete x.off;S.tx.set(x.id,x)}
+  const b=document.createElement('div');b.className='demo';b.innerHTML='<span>Demo data. Nothing you do here is saved.</span><button id="demoX">Exit</button>';document.body.prepend(b);
+  $('#demoX').onclick=()=>{try{sessionStorage.removeItem('manny-demo')}catch(e){}location.href=location.pathname};
+  S.ready=true;status('Demo');render();livePrices()}
 (async()=>{
+  if(DEMO){await loadDemo();return}
   const C=window.MM_CONFIG||{};
   if(!window.supabase||!C.url||!C.key){status('Saved on this device');S.ready=true;if(!S.profile.setup)onboard();return}
   sb=window.supabase.createClient(C.url,C.key,{auth:{persistSession:true,autoRefreshToken:true,storageKey:'mymoney-auth'}});

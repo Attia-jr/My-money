@@ -17,7 +17,7 @@ var D={
 'Home':'الرئيسية','Bank SMS':'رسائل البنك','Add':'إضافة','Accounts':'الحسابات','Setup':'الإعدادات',
 'Loading…':'جاري التحميل…','Hide amounts':'إخفاء المبالغ','Undo':'تراجع','Close':'إغلاق','EGP':EGP,'Copy':'نسخ',
 'Saved on this device':'محفوظ على الجهاز','Synced':'متزامن','Syncing…':'جاري المزامنة…','Offline':'بدون إنترنت','Not synced':'مش متزامن','Not signed in.':'مش مسجل دخول.',
-'Previous month':'الشهر اللي فات','Next month':'الشهر الجاي','Spent this month':'صرفت الشهر ده','Spent today':'صرفت النهارده','Income':'دخل','Net':'الصافي','Entries':'العمليات',
+'Previous month':'الشهر اللي فات','Next month':'الشهر الجاي','Spent this month':'صرفت الشهر ده','Spent today':'صرفت النهارده','Try it with demo data':'جرّبه ببيانات تجريبية','Demo data. Nothing you do here is saved.':'دي بيانات تجريبية. مفيش حاجة هتتحفظ.','Exit':'خروج','Demo':'تجربة','Income':'دخل','Net':'الصافي','Entries':'العمليات',
 'Available money':'الفلوس المتاحة','Savings (gold, currency)':'المدخرات (دهب وعملة)','Other':'أخرى','Not counted':'مش محسوب',
 'No spending logged this month yet. Tap Add, or paste a bank SMS.':'مفيش مصاريف الشهر ده لسه. دوس إضافة، أو الصق رسالة البنك.',
 'Search merchant, category, amount':'دور بالمكان أو الفئة أو المبلغ','Nothing here.':'مفيش حاجة هنا.','Transfer':'تحويل','SMS':'رسالة','Entry':'عملية','entry':'عملية',
