@@ -191,6 +191,48 @@ nav a.plus svg{background:var(--brand);width:40px;height:40px;padding:8px;box-sh
 .toast{border-radius:999px;padding:12px 20px;font-weight:500}
 .note{line-height:1.45}
 .demo{position:sticky;top:0;z-index:6;display:flex;align-items:center;justify-content:center;gap:12px;padding:calc(8px + env(safe-area-inset-top)) 16px 8px;background:var(--brand);color:#fff;font-size:13.5px;font-weight:500}.demo button{background:#fff3;color:#fff;border-radius:999px;padding:5px 14px;font-weight:600;min-height:32px}
+
+/* ===== splash + intro ===== */
+#splash{position:fixed;inset:0;z-index:80;background:var(--grad);display:grid;place-items:center;overflow:hidden;transition:opacity .35s}
+#splash.out{opacity:0;pointer-events:none}
+#splash .sm{width:112px;height:112px;animation:spop .5s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes spop{from{transform:scale(.6);opacity:0}}
+#splash .rise{position:absolute;left:50%;bottom:-120px;width:92px;margin-left:-46px;height:120px;border-radius:46px;background:#0d0e1a;display:flex;justify-content:center;padding-top:6px;transition:transform .55s cubic-bezier(.6,0,.2,1),height .55s cubic-bezier(.6,0,.2,1),bottom .55s cubic-bezier(.6,0,.2,1)}
+#splash .rise i{width:80px;height:80px;border-radius:50%;background:#9ef0c0;display:grid;place-items:center}
+#splash .rise svg{width:40px;height:40px;fill:none;stroke:#0d0e1a;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+#splash.go .rise{bottom:0;transform:translateY(-12vh)}
+#splash.up .rise{height:160vh;bottom:0;transform:translateY(-110vh);background:var(--bg)}
+#intro{position:fixed;inset:0;z-index:40;background:var(--bg);display:flex;flex-direction:column;padding:calc(10px + env(safe-area-inset-top)) 20px calc(18px + env(safe-area-inset-bottom));overflow:hidden}
+#intro .prog{display:flex;gap:6px;margin:6px 0 0}
+#intro .prog i{flex:1;height:4px;border-radius:2px;background:var(--line);overflow:hidden}
+#intro .prog i b{display:block;height:100%;width:0;background:var(--ink);border-radius:2px}
+#intro .prog i.done b{width:100%}
+#intro .prog i.on b{animation:pfill 4s linear forwards}
+@keyframes pfill{to{width:100%}}
+#intro .tb{display:flex;justify-content:flex-end;margin-top:8px}#intro .tb button{font-size:13px;color:var(--mute);min-height:36px;padding:0 6px}
+#intro .stage{flex:1;position:relative;min-height:0}
+#intro .sl{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:18px;opacity:0;transform:translateX(30px);transition:opacity .35s,transform .45s cubic-bezier(.2,.8,.2,1);pointer-events:none}
+#intro .sl.on{opacity:1;transform:none}
+#intro .sl.prev{transform:translateX(-30px)}
+#intro .art{flex:1;width:100%;display:grid;place-items:center;min-height:0}
+#intro .art svg{width:min(78vw,330px);height:auto;max-height:100%;overflow:visible}
+#intro .sl.on .fl{animation:fl 3.2s ease-in-out infinite}#intro .sl.on .fl2{animation:fl 3.2s ease-in-out -1.6s infinite}
+@keyframes fl{50%{transform:translateY(-10px) rotate(-2deg)}}
+#intro .sc{position:relative;width:min(94vw,410px);aspect-ratio:1/0.9;max-height:100%}
+#intro .sc .glow{position:absolute;inset:8% 6% 4%;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,#7b2ff7 26%,transparent),color-mix(in srgb,#3b5bfd 10%,transparent) 60%,transparent);filter:blur(6px)}
+#intro .sc .ob{position:absolute;display:block}
+#intro .sc img{width:100%;display:block;filter:drop-shadow(0 14px 18px rgba(30,20,90,.22))}
+#intro .sl.on .sc .fl{animation:fl 3.4s ease-in-out infinite}#intro .sl.on .sc .fl2{animation:fl 3.4s ease-in-out -1.7s infinite}
+
+#intro .sl.on .pop{animation:ipop .6s cubic-bezier(.2,1.4,.4,1) both}#intro .sl.on .d1{animation-delay:.12s}#intro .sl.on .d2{animation-delay:.24s}#intro .sl.on .d3{animation-delay:.36s}
+@keyframes ipop{from{transform:translateY(24px) scale(.9);opacity:0}}
+#intro h1{font:800 clamp(34px,10.4vw,46px)/.94 Poppins,Inter,sans-serif;letter-spacing:-.035em;text-transform:uppercase;text-align:center;margin:0 0 6px;max-width:12ch;text-wrap:balance}
+[dir=rtl] #intro h1{font-family:"IBM Plex Sans Arabic",sans-serif;font-weight:700;line-height:1.15;letter-spacing:0}
+#intro .acts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
+#intro .acts .btn{margin:0;min-height:52px;background:color-mix(in srgb,var(--brand) 16%,var(--panel));color:var(--ink)}
+#intro .acts .btn.blk{grid-column:1/-1;background:var(--ink);color:var(--bg)}
+.login .back{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--panel);font-size:26px;margin:-6vh 0 22px}
+@media (prefers-reduced-motion:reduce){#splash{display:none}#intro .sl{transition:none}#intro .prog i.on b{animation:none;width:100%}}
 [dir=rtl] body{font-family:"IBM Plex Sans Arabic",system-ui,-apple-system,"SF Arabic",sans-serif}
 </style>
 </head>
@@ -775,22 +817,40 @@ function importPending(){let raw='';try{raw=localStorage.getItem('mymoney-import
 function newPassword(){openSheet(el=>{el.innerHTML=`<h2 style="margin-top:4px">Set a new password</h2><label for="np">New password</label><input id="np" type="password" autocomplete="new-password"><p class="err" id="np-m"></p><button class="btn" id="np-s">Save password</button>`;
   $('#np-s').onclick=async()=>{const v=$('#np').value;if(v.length<8){$('#np-m').textContent='Use at least 8 characters.';return}const r=await sb.auth.updateUser({password:v});if(r.error){$('#np-m').textContent=r.error.message;return}
     history.replaceState(null,'',location.pathname+'#home');closeSheet();toast('Password changed')}})}
-function loginScreen(msg){const W=$('.wrap');W.style.display='none';$('#nav').style.display='none';let L=$('#login');if(!L){L=document.createElement('div');L.id='login';L.className='login';document.body.prepend(L)}
-  L.innerHTML=`<h1 class="wm" style="font-size:52px"><img class="mk" src="icons/mark.svg" alt="">manny</h1><p class="note">Sign in to keep your money in one place on all your devices. Each person who signs in sees only their own data.</p>
+
+const ARTS=['<div class="sc"><i class="glow"></i><span class="ob pop d1" style="left:8%;top:8%;width:30%"><img class="fl2" src="img/3d/speech_balloon.png" alt=""></span><span class="ob pop " style="left:26%;top:6%;width:52%"><img class="fl" src="img/3d/mobile_phone.png" alt=""></span><span class="ob pop d2" style="left:66%;top:52%;width:24%"><img class="fl2" src="img/3d/coin.png" alt=""></span><span class="ob pop d3" style="left:70%;top:6%;width:18%"><img class="fl" src="img/3d/sparkles.png" alt=""></span></div>',
+'<div class="sc"><i class="glow"></i><span class="ob pop d1" style="left:2%;top:50%;width:36%"><img class="fl2" src="img/3d/credit_card.png" alt=""></span><span class="ob pop " style="left:22%;top:4%;width:56%"><img class="fl" src="img/3d/bank.png" alt=""></span><span class="ob pop d2" style="left:64%;top:46%;width:32%"><img class="fl2" src="img/3d/money_bag.png" alt=""></span><span class="ob pop d3" style="left:10%;top:10%;width:18%"><img class="fl" src="img/3d/coin.png" alt=""></span></div>',
+'<div class="sc"><i class="glow"></i><span class="ob pop " style="left:20%;top:6%;width:58%"><img class="fl" src="img/3d/bar_chart.png" alt=""></span><span class="ob pop d1" style="left:62%;top:0%;width:30%"><img class="fl2" src="img/3d/money_with_wings.png" alt=""></span><span class="ob pop d2" style="left:4%;top:54%;width:24%"><img class="fl2" src="img/3d/coin.png" alt=""></span><span class="ob pop d3" style="left:68%;top:62%;width:16%"><img class="fl" src="img/3d/coin.png" alt=""></span></div>',
+'<div class="sc"><i class="glow"></i><span class="ob pop d1" style="left:4%;top:40%;width:32%"><img class="fl2" src="img/3d/shield.png" alt=""></span><span class="ob pop " style="left:26%;top:4%;width:52%"><img class="fl" src="img/3d/locked.png" alt=""></span><span class="ob pop d2" style="left:64%;top:52%;width:30%"><img class="fl2" src="img/3d/key.png" alt=""></span><span class="ob pop d3" style="left:70%;top:6%;width:18%"><img class="fl" src="img/3d/sparkles.png" alt=""></span></div>'];
+const HEADS=['Every bank SMS. Understood.','All your banks. One app.',"Today's spend at a glance.",'Private. Locked with Face ID.'];
+function splash(){if(sessionStorage.getItem('manny-sp')||matchMedia('(prefers-reduced-motion: reduce)').matches)return;try{sessionStorage.setItem('manny-sp','1')}catch(e){}
+  const d=document.createElement('div');d.id='splash';d.innerHTML='<svg class="sm" viewBox="0 0 140 140"><path d="M28 108 V70 a17 17 0 0 1 34 0 V108 M62 108 V58 a19 19 0 0 1 38 0 V108" fill="none" stroke="#fff" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/><path d="M100 40 l12 -14 l6 18" fill="none" stroke="#9EF0C0" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg><div class="rise"><i><svg viewBox="0 0 24 24"><path d="M12 20V4M5 11l7-7 7 7"/></svg></i></div>';
+  document.body.append(d);setTimeout(()=>d.classList.add('go'),700);setTimeout(()=>d.classList.add('up'),1150);setTimeout(()=>d.classList.add('out'),1600);setTimeout(()=>d.remove(),2000)}
+function intro(){let I=$('#intro');if(I)I.remove();I=document.createElement('div');I.id='intro';
+  I.innerHTML=`<div class="prog">${HEADS.map(()=>'<i><b></b></i>').join('')}</div><div class="tb"><button id="i-lang" data-nt>${ISAR?'English':'العربية'}</button></div><div class="stage">${HEADS.map((h,i)=>`<div class="sl"><div class="art">${ARTS[i]}</div><h1>${h}</h1></div>`).join('')}</div>
+  <div class="acts"><button class="btn" id="i-in">Log in</button><button class="btn" id="i-up">Register</button><button class="btn blk" id="i-demo">Try it with demo data</button></div>`;document.body.append(I);
+  let k=0,tm=null;const sl=[...I.querySelectorAll('.sl')],pr=[...I.querySelectorAll('.prog i')];
+  const show=n=>{k=(n+sl.length)%sl.length;sl.forEach((e,i)=>{e.classList.toggle('on',i===k);e.classList.toggle('prev',i<k)});pr.forEach((e,i)=>{e.classList.remove('on');e.classList.toggle('done',i<k)});void pr[k].offsetWidth;pr[k].classList.add('on');clearTimeout(tm);tm=setTimeout(()=>show(k+1),4000)};
+  I.querySelector('.stage').onclick=e=>{const r=e.currentTarget.getBoundingClientRect();const right=(e.clientX-r.left)>r.width/3;show(k+((right!==ISAR)?1:-1))};
+  const close=up=>{clearTimeout(tm);I.remove();loginScreen('',up)};
+  $('#i-in').onclick=()=>close(false);$('#i-up').onclick=()=>close(true);$('#i-demo').onclick=()=>{location.href=location.pathname+'?demo'};$('#i-lang').onclick=()=>MANNY.setLang(ISAR?'en':'ar');
+  show(0)}
+function loginScreen(msg,up){const W=$('.wrap');W.style.display='none';$('#nav').style.display='none';let L=$('#login');if(!L){L=document.createElement('div');L.id='login';L.className='login';document.body.prepend(L)}
+  L.innerHTML=`<button class="back" id="l-bk" aria-label="Back">‹</button><h1 class="wm" style="font-size:40px"><img class="mk" src="icons/mark.svg" alt="">manny</h1><h2 style="margin:18px 0 4px">${up?'Create your account':'Welcome back'}</h2><p class="note">${up?'Your data stays yours. Each person sees only their own money.':'Log in to see your money on all your devices.'}</p>
   <label for="l-e">Email</label><input id="l-e" type="email" autocomplete="username" inputmode="email">
   <label for="l-p">Password</label><div class="pw"><input id="l-p" type="password" autocomplete="current-password"><button type="button" id="l-sh">Show</button></div>
   <p class="err" id="l-m">${esc(msg||'')}</p>
-  <button class="btn" id="l-in">Sign in</button><button class="btn alt" id="l-up">Create account</button><button class="linkbtn" id="l-fg">Forgot password?</button><button class="linkbtn" id="l-demo">Try it with demo data</button><button class="linkbtn" id="l-lang" data-nt>${ISAR?'English':'العربية'}</button>`;
-  $('#l-lang').onclick=()=>MANNY.setLang(ISAR?'en':'ar');
+  ${up?'<button class="btn" id="l-up">Create account</button><button class="linkbtn" id="l-in">I already have an account</button>':'<button class="btn" id="l-in">Log in</button><button class="linkbtn" id="l-fg">Forgot password?</button><button class="linkbtn" id="l-up">Create an account</button>'}<button class="linkbtn" id="l-demo">Try it with demo data</button><button class="linkbtn" id="l-lang" data-nt>${ISAR?'English':'العربية'}</button>`;
+  $('#l-lang').onclick=()=>MANNY.setLang(ISAR?'en':'ar');$('#l-bk').onclick=()=>{L.remove();intro()};
   $('#l-sh').onclick=()=>{const i=$('#l-p');i.type=i.type==='password'?'text':'password';$('#l-sh').textContent=i.type==='password'?'Show':'Hide'};
-  $('#l-fg').onclick=async()=>{const email=$('#l-e').value.trim();if(!email){$('#l-m').textContent='Type your email first.';return}
+  if($('#l-fg'))$('#l-fg').onclick=async()=>{const email=$('#l-e').value.trim();if(!email){$('#l-m').textContent='Type your email first.';return}
     const r=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});$('#l-m').textContent=r.error?r.error.message:'We sent you an email. Open the link in it to set a new password.'};
   const go2=async up=>{const email=$('#l-e').value.trim(),password=$('#l-p').value;if(!email||password.length<6){$('#l-m').textContent='Type your email and a password of at least 6 characters.';return}
     $('#l-m').textContent='…';const r=up?await sb.auth.signUp({email,password}):await sb.auth.signInWithPassword({email,password});
     if(r.error){$('#l-m').textContent=r.error.message;return}
     if(!r.data.session){$('#l-m').textContent='Check your email to confirm, then sign in here.';return}
     location.reload()};
-  $('#l-demo').onclick=()=>{location.href=location.pathname+'?demo'};$('#l-in').onclick=()=>go2(false);$('#l-up').onclick=()=>go2(true)}
+  $('#l-demo').onclick=()=>{location.href=location.pathname+'?demo'};$('#l-in').onclick=()=>up?loginScreen('',false):go2(false);$('#l-up').onclick=()=>up?go2(true):loginScreen('',true);if($('#l-fg'))0}
 async function pull(){
   const [p,t]=await Promise.all([sb.from('profiles').select('data,sms_token').eq('user_id',me.id).maybeSingle(),sb.from('tx').select('data').eq('user_id',me.id).limit(100000)]);
   if(p.error)throw p.error;if(t.error)throw t.error;
@@ -813,13 +873,14 @@ async function loadDemo(){
   $('#demoX').onclick=()=>{try{sessionStorage.removeItem('manny-demo')}catch(e){}location.href=location.pathname};
   S.ready=true;status('Demo');render();livePrices()}
 (async()=>{
+  splash();
   if(DEMO){await loadDemo();return}
   const C=window.MM_CONFIG||{};
   if(!window.supabase||!C.url||!C.key){status('Saved on this device');S.ready=true;if(!S.profile.setup)onboard();return}
   sb=window.supabase.createClient(C.url,C.key,{auth:{persistSession:true,autoRefreshToken:true,storageKey:'mymoney-auth'}});
   sb.auth.onAuthStateChange(ev=>{if(ev==='PASSWORD_RECOVERY')setTimeout(newPassword,300)});
   const {data:{session}}=await sb.auth.getSession();
-  if(!session){loginScreen();return}
+  if(!session){$('.wrap').style.display='none';$('#nav').style.display='none';intro();return}
   me=session.user;render();livePrices();
   try{status('Syncing…');const fresh=await pull();S.ready=true;render();if(!importPending()&&fresh&&!S.profile.setup)onboard();
     if(inbox.length){const L=inbox.splice(0);saveMany(L)}await drainInbox();status('Synced')}
