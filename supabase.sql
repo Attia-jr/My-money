@@ -40,7 +40,7 @@ create or replace function public.add_sms(token text, body text)
 returns text language plpgsql security definer set search_path = public, extensions as $$
 declare uid uuid;
 begin
-  select user_id into uid from profiles where sms_token = token;
+  select user_id into uid from profiles where sms_token = regexp_replace(lower(coalesce(token, '')), '[^0-9a-f]', '', 'g');
   if uid is null then return 'unknown token'; end if;
   if body is null or length(body) < 5 then return 'empty'; end if;
   insert into inbox(user_id, body) values (uid, left(body, 2000));
