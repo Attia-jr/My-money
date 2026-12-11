@@ -99,11 +99,22 @@ nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stro
 @media (prefers-reduced-motion:no-preference){.bar i em{transition:width .5s ease}}
 .login{max-width:420px;margin:12vh auto 0;padding:0 20px}.login h1{font-size:34px;margin-bottom:6px}.login .err{color:var(--red,#b3361f);min-height:1.5em;font-size:14px}
 code.tok{word-break:break-all;user-select:all;-webkit-user-select:all}
+/* privacy + lock */
+.hdr{display:flex;align-items:center;gap:6px}.eye{width:36px;height:36px;display:grid;place-items:center;border-radius:10px}
+.eye svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.eye[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+body.hide .big,body.hide .acc b,body.hide .row .a,body.hide .trio b,body.hide .bar span:last-child,body.hide .stamp .note{filter:blur(9px);user-select:none}
+.lock{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center}
+.lock h1{font-size:30px}.lock .btn{max-width:320px}
+.pw{position:relative}.pw button{position:absolute;right:8px;top:50%;transform:translateY(-50%);font-size:13px;color:var(--mute);min-height:36px;padding:0 8px}
+.linkbtn{background:none;border:0;color:var(--mute);text-decoration:underline;font-size:14px;min-height:40px;width:100%}
+.switch{display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:8px}
+.switch input{appearance:none;-webkit-appearance:none;flex:none;width:50px;height:30px;border-radius:15px;background:var(--line);position:relative;margin:0;border:0;padding:0;cursor:pointer;transition:background .2s}.switch input::after{content:'';position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0004;transition:left .2s}.switch input:checked{background:#2f8f4e}.switch input:checked::after{left:23px}
 </style>
 </head>
 <body>
 <div class="wrap" id="app">
-  <div class="top"><h1>My money</h1><span class="status" id="status">Loading…</span></div>
+  <div class="top"><h1>My money</h1><span class="hdr"><span class="status" id="status">Loading…</span><button class="ib eye" id="eye" aria-label="Hide amounts" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></span></div>
   <section id="v-home"></section>
   <section id="v-add" hidden></section>
   <section id="v-sms" hidden></section>
@@ -342,14 +353,12 @@ function renderSMS(){
   const el=$('#v-sms');
   el.innerHTML=`<h2 style="margin-top:8px">Bank SMS</h2>
   <p class="note">Paste one or more bank or InstaPay messages. Leave an empty line between messages. Press and hold in the box, then tap Paste.</p>
-  <p class="note" id="dbg"></p>
   <textarea id="smsIn" placeholder="CIB: Your card **1234 was charged EGP 350.00 at CARREFOUR MAADI on 10/12/26…"></textarea>
   <button class="btn" id="smsGo">Read messages</button><div id="smsOut"></div>`;
   $('#smsGo').onclick=()=>{const txt=$('#smsIn').value;if(!txt.trim()){toast('Paste a message first');return}
     const seen=new Set([...S.tx.values()].flatMap(t=>[t.h,t.h2]).filter(Boolean));
     const parts=splitSMS(txt);pending=parts.map(p=>{const r=parseSMS(p);if(r)r.dup=seen.has(r.h);return r||{bad:true,raw:p}});drawPending()};
   if(pending.length===1&&pending[0].bad)$('#smsIn').value=pending[0].raw;
-  $('#dbg').textContent=dbg?'Last link: '+dbg:'';
   setTimeout(()=>$('#smsIn')&&$('#smsIn').focus(),50);drawPending();
 }
 function findPair(p){if(!p||p.bad||p.done||p.kind==='trf')return null;const want=p.kind==='exp'?'inc':'exp';const dd=x=>new Date(x+'T12:00').getTime();
@@ -425,7 +434,7 @@ function editAccount(id){const a=id?{...acc(id)}:{id:uid(),name:'',type:'bank',o
     if(a.type==='card'||a.type==='loan'){let pm=Math.abs(num($('#a-pm').value)),pn=Math.round(Math.abs(num($('#a-pn').value)));const owe=Math.abs(ov);
       if(pm&&!pn&&owe)pn=Math.ceil(owe/pm-0.001);if(pn&&!pm&&owe)pm=Math.round(owe/pn*100)/100;
       if(pm&&pn){const day=Math.min(28,Math.max(1,Math.round(num($('#a-pd').value))||+today().slice(8,10)));a.plan={mon:pm,n:pn,day,set:today()};if($('#a-pp').checked)a.plan.paidMo=today().slice(0,7)}else delete a.plan}else delete a.plan;S.dbgRaw=[...$('#a-o').value].map(c=>c.charCodeAt(0)).join(' ');a.keys=$('#a-k').value.trim();
-    const i=S.profile.accounts.findIndex(x=>x.id===a.id);if(i>=0)S.profile.accounts[i]=a;else S.profile.accounts.push(a);saveProfile();closeSheet();render();toast('Saved '+a.name+': '+money(a.opening)+' EGP'+(a.opening?'':' ['+S.dbgRaw+']'))};
+    const i=S.profile.accounts.findIndex(x=>x.id===a.id);if(i>=0)S.profile.accounts[i]=a;else S.profile.accounts.push(a);saveProfile();closeSheet();render();toast('Saved '+a.name)};
   if($('#a-d'))$('#a-d').onclick=()=>{const used=[...S.tx.values()].some(t=>t.acc===a.id||t.to===a.id);if(used){toast('This account has entries. Rename it instead.');return}S.profile.accounts=S.profile.accounts.filter(x=>x.id!==a.id);saveProfile();closeSheet();render()};
   $('#a-t').onchange=()=>{$('#a-pl').hidden=!($('#a-t').value==='card'||$('#a-t').value==='loan');$('#a-ol').textContent=$('#a-t').value==='card'||$('#a-t').value==='loan'?'Amount you owe today (EGP)':'Balance today (EGP)'};
   $('#a-x').onclick=closeSheet})}
@@ -450,13 +459,20 @@ function renderSetup(){
   <h2>Your data</h2><p class="note" id="where"></p>
   <button class="btn alt" id="csv">Copy all entries as CSV</button>
   <div class="two"><button class="btn alt" id="bkC">Copy backup</button><button class="btn alt" id="bkP">Restore from backup</button></div>
+  <h2>Security</h2>
+  <label class="switch"><span>Lock with Face ID<br><span class="note">Asks for Face ID when you open the app.</span></span><input type="checkbox" id="lk"${lockId()?' checked':''}></label>
+  <label class="switch"><span>Hide amounts<br><span class="note">Blurs the numbers until you tap the eye at the top.</span></span><input type="checkbox" id="hd"${document.body.classList.contains('hide')?' checked':''}></label>
+  <button class="btn alt" id="chpw">Change password</button>
   <button class="btn alt" id="out">Sign out</button>`;
   $('#where').textContent=me?'Signed in as '+(me.email||'')+'. Saved online, the same on every device where you sign in.':'Not signed in.';
   document.querySelectorAll('#v-setup .cpy').forEach(b=>b.onclick=()=>navigator.clipboard.writeText(b.dataset.cp).then(()=>toast('Copied'),()=>toast('Press and hold to copy')));
   $('#newTok').onclick=async()=>{if(!me)return;const r=await sb.rpc('new_sms_token');if(r.error){fail(r.error);return}S.token=r.data;renderSetup();toast('New token. Update your automations.')};
   $('#bkC').onclick=()=>navigator.clipboard.writeText(JSON.stringify({v:1,profile:S.profile,tx:[...S.tx.values()]})).then(()=>toast('Backup copied. Keep it in Notes.'),()=>toast('Copy was blocked'));
   $('#bkP').onclick=()=>restoreSheet();
-  $('#out').onclick=async()=>{await sb.auth.signOut();localStorage.removeItem(CK);location.reload()};
+  $('#out').onclick=()=>confirmSheet('Sign out of My money on this device?','Sign out',async()=>{await sb.auth.signOut();localStorage.removeItem(CK);localStorage.removeItem('mymoney-lock');location.reload()});
+  $('#lk').onchange=async e=>{if(e.target.checked){if(!await enableLock())e.target.checked=false}else{localStorage.removeItem('mymoney-lock');toast('Face ID lock is off')}};
+  $('#hd').onchange=e=>setHide(e.target.checked);
+  $('#chpw').onclick=newPassword;
   document.querySelectorAll('#v-setup [data-c]').forEach(b=>b.onclick=()=>editCat(b.dataset.c));
   $('#addE').onclick=()=>editCat(null,'exp');$('#addI').onclick=()=>editCat(null,'inc');
   $('#csv').onclick=()=>{const rows=[['date','type','amount','account','to','category','merchant','note','source']].concat([...S.tx.values()].sort((a,b)=>a.date.localeCompare(b.date)).map(t=>[t.date,t.kind,t.amt,(acc(t.acc)||{}).name||'',(acc(t.to)||{}).name||'',(cat(t.cat)||{}).name||'',t.merchant,t.note,t.src]));
@@ -546,7 +562,28 @@ window.addEventListener('hashchange',go);
 status(S.cached?'Saved on this device':'');
 go();
 
+/* ---------- privacy: hide amounts ---------- */
+function setHide(on){document.body.classList.toggle('hide',on);$('#eye').setAttribute('aria-pressed',on);try{localStorage.setItem('mymoney-hide',on?'1':'')}catch(e){}}
+setHide(!!localStorage.getItem('mymoney-hide'));$('#eye').onclick=()=>setHide(!document.body.classList.contains('hide'));
+/* ---------- Face ID lock (WebAuthn on this device) ---------- */
+const b64u=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const ub64=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')+'==='.slice((s.length+3)%4)),c=>c.charCodeAt(0));
+function lockId(){try{return localStorage.getItem('mymoney-lock')||''}catch(e){return ''}}
+const rnd=n=>crypto.getRandomValues(new Uint8Array(n));
+async function enableLock(){if(!window.PublicKeyCredential){toast('Face ID lock is not available on this device');return false}
+  try{const c=await navigator.credentials.create({publicKey:{challenge:rnd(32),rp:{name:'My money'},user:{id:rnd(16),name:(me&&me.email)||'me',displayName:'My money'},
+    pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'discouraged'},timeout:60000,attestation:'none'}});
+    localStorage.setItem('mymoney-lock',b64u(c.rawId));toast('Face ID lock is on');return true}catch(e){toast('Face ID lock was not turned on');return false}}
+let hiddenAt=0,locked=false;
+function showLock(){if(!lockId()||locked)return;locked=true;let L=document.createElement('div');L.className='lock';L.id='lockScr';
+  L.innerHTML=`<h1>My money</h1><p class="note">Locked</p><button class="btn" id="unl">Unlock with Face ID</button><button class="linkbtn" id="unlPw">Use my password instead</button>`;document.body.append(L);
+  $('#unl').onclick=unlock;$('#unlPw').onclick=async()=>{localStorage.removeItem('mymoney-lock');if(sb)await sb.auth.signOut();localStorage.removeItem(CK);location.reload()}}
+async function unlock(){try{await navigator.credentials.get({publicKey:{challenge:rnd(32),allowCredentials:[{type:'public-key',id:ub64(lockId())}],userVerification:'required',timeout:60000}});
+  locked=false;const L=$('#lockScr');if(L)L.remove()}catch(e){toast('Not unlocked. Try again.')}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')hiddenAt=Date.now();else if(hiddenAt&&Date.now()-hiddenAt>60000)showLock()});
+showLock();
 /* ---------- account + online storage ---------- */
+function confirmSheet(q,yes,fn){openSheet(el=>{el.innerHTML=`<h2 style="margin-top:4px">${esc(q)}</h2><button class="btn red" id="cf-y">${esc(yes)}</button><button class="btn alt" id="cf-n">Cancel</button>`;$('#cf-y').onclick=()=>{closeSheet();fn()};$('#cf-n').onclick=closeSheet})}
 function restoreSheet(){openSheet(el=>{el.innerHTML=`<h2 style="margin-top:4px">Restore from backup</h2><p class="note">Paste a backup you copied from this app or from the old My money page. Entries with the same id are replaced, your accounts and categories are taken from the backup.</p>
   <textarea id="bk" rows="6" placeholder="Paste here"></textarea><button class="btn" id="bk-s">Restore</button><button class="btn alt" id="bk-x">Cancel</button>`;
   $('#bk-x').onclick=closeSheet;
@@ -554,12 +591,18 @@ function restoreSheet(){openSheet(el=>{el.innerHTML=`<h2 style="margin-top:4px">
     S.profile={...defaults(),...j.profile,setup:true};saveProfile();const L=(j.tx||[]).filter(t=>t&&t.id);for(const t of L)S.tx.set(t.id,t);saveLocal();
     if(me&&L.length){const r=await sb.from('tx').upsert(L.map(t=>({user_id:me.id,id:t.id,data:t})));if(r.error)fail(r.error)}
     closeSheet();render();toast('Restored '+L.length+' entries')}})}
+function newPassword(){openSheet(el=>{el.innerHTML=`<h2 style="margin-top:4px">Set a new password</h2><label for="np">New password</label><input id="np" type="password" autocomplete="new-password"><p class="err" id="np-m"></p><button class="btn" id="np-s">Save password</button>`;
+  $('#np-s').onclick=async()=>{const v=$('#np').value;if(v.length<8){$('#np-m').textContent='Use at least 8 characters.';return}const r=await sb.auth.updateUser({password:v});if(r.error){$('#np-m').textContent=r.error.message;return}
+    history.replaceState(null,'',location.pathname+'#home');closeSheet();toast('Password changed')}})}
 function loginScreen(msg){const W=$('.wrap');W.style.display='none';$('#nav').style.display='none';let L=$('#login');if(!L){L=document.createElement('div');L.id='login';L.className='login';document.body.prepend(L)}
   L.innerHTML=`<h1>My money</h1><p class="note">Sign in to keep your money in one place on all your devices. Each person who signs in sees only their own data.</p>
   <label for="l-e">Email</label><input id="l-e" type="email" autocomplete="username" inputmode="email">
-  <label for="l-p">Password</label><input id="l-p" type="password" autocomplete="current-password">
+  <label for="l-p">Password</label><div class="pw"><input id="l-p" type="password" autocomplete="current-password"><button type="button" id="l-sh">Show</button></div>
   <p class="err" id="l-m">${esc(msg||'')}</p>
-  <button class="btn" id="l-in">Sign in</button><button class="btn alt" id="l-up">Create account</button>`;
+  <button class="btn" id="l-in">Sign in</button><button class="btn alt" id="l-up">Create account</button><button class="linkbtn" id="l-fg">Forgot password?</button>`;
+  $('#l-sh').onclick=()=>{const i=$('#l-p');i.type=i.type==='password'?'text':'password';$('#l-sh').textContent=i.type==='password'?'Show':'Hide'};
+  $('#l-fg').onclick=async()=>{const email=$('#l-e').value.trim();if(!email){$('#l-m').textContent='Type your email first.';return}
+    const r=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});$('#l-m').textContent=r.error?r.error.message:'We sent you an email. Open the link in it to set a new password.'};
   const go2=async up=>{const email=$('#l-e').value.trim(),password=$('#l-p').value;if(!email||password.length<6){$('#l-m').textContent='Type your email and a password of at least 6 characters.';return}
     $('#l-m').textContent='…';const r=up?await sb.auth.signUp({email,password}):await sb.auth.signInWithPassword({email,password});
     if(r.error){$('#l-m').textContent=r.error.message;return}
@@ -584,6 +627,7 @@ async function sync(){if(!me||syncing)return;syncing=true;status('Syncing…');t
   const C=window.MM_CONFIG||{};
   if(!window.supabase||!C.url||!C.key){status('Saved on this device');S.ready=true;if(!S.profile.setup)onboard();return}
   sb=window.supabase.createClient(C.url,C.key,{auth:{persistSession:true,autoRefreshToken:true,storageKey:'mymoney-auth'}});
+  sb.auth.onAuthStateChange(ev=>{if(ev==='PASSWORD_RECOVERY')setTimeout(newPassword,300)});
   const {data:{session}}=await sb.auth.getSession();
   if(!session){loginScreen();return}
   me=session.user;render();livePrices();
