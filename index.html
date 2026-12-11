@@ -269,7 +269,8 @@ function autoSave(txt,quiet){
   toast((r.kind==='inc'?'+':o?'':'−')+money(r.amt)+' EGP saved'+(o?' as transfer':r.merchant?' · '+r.merchant:''));
 }
 let dbg='';
-function go(){const H=location.hash;if(/^#m/.test(H))dbg='got '+H.length+' chars: '+H.slice(0,40)+' … '+H.slice(-16);
+function go(){let H=location.hash;
+  if(/^#import-/.test(H)){try{localStorage.setItem('mymoney-import',H.slice(8))}catch(e){}history.replaceState(null,'',location.pathname+'#home');H='#home'}if(/^#m/.test(H))dbg='got '+H.length+' chars: '+H.slice(0,40)+' … '+H.slice(-16);
   if(/^#m-/.test(H)){const parts=H.slice(3).split(/-n/).filter(x=>x.replace(/[^A-Za-z0-9]/g,'').length>3);
     if(!parts.length){location.hash='#home';return}
     const txts=parts.map(x=>decodeHashSMS('m-'+x)).filter(Boolean);dbg+=' '+txts.length+'/'+parts.length+' ok';
@@ -588,9 +589,16 @@ function restoreSheet(){openSheet(el=>{el.innerHTML=`<h2 style="margin-top:4px">
   <textarea id="bk" rows="6" placeholder="Paste here"></textarea><button class="btn" id="bk-s">Restore</button><button class="btn alt" id="bk-x">Cancel</button>`;
   $('#bk-x').onclick=closeSheet;
   $('#bk-s').onclick=async()=>{let j;try{j=JSON.parse($('#bk').value.trim())}catch(e){toast('That is not a backup');return}if(!j||!j.profile){toast('That is not a backup');return}
-    S.profile={...defaults(),...j.profile,setup:true};saveProfile();const L=(j.tx||[]).filter(t=>t&&t.id);for(const t of L)S.tx.set(t.id,t);saveLocal();
-    if(me&&L.length){const r=await sb.from('tx').upsert(L.map(t=>({user_id:me.id,id:t.id,data:t})));if(r.error)fail(r.error)}
-    closeSheet();render();toast('Restored '+L.length+' entries')}})}
+    closeSheet();await doRestore(j)}})}
+async function doRestore(j){S.profile={...defaults(),...j.profile,setup:true};saveProfile();const L=(j.tx||[]).filter(t=>t&&t.id);for(const t of L)S.tx.set(t.id,t);saveLocal();
+  if(me&&L.length){const r=await sb.from('tx').upsert(L.map(t=>({user_id:me.id,id:t.id,data:t})));if(r.error)fail(r.error)}
+  render();toast('Your data is here: '+S.profile.accounts.length+' accounts, '+L.length+' entries')}
+function importPending(){let raw='';try{raw=localStorage.getItem('mymoney-import')||''}catch(e){}if(!raw)return false;localStorage.removeItem('mymoney-import');
+  let j=null;try{const b=atob(raw.replace(/-/g,'+').replace(/_/g,'/')+'==='.slice((raw.length+3)%4));j=JSON.parse(new TextDecoder().decode(Uint8Array.from(b,c=>c.charCodeAt(0))))}catch(e){toast('That link did not carry your data. Use Copy backup instead.');return false}
+  if(!j||!j.profile)return false;
+  const n=(j.profile.accounts||[]).length,m=(j.tx||[]).length;
+  openSheet(el=>{el.innerHTML=`<h2 style="margin-top:4px">Bring your data from the old app?</h2><p class="note">${n} accounts with their balances, your savings and ${m} entries. This replaces the accounts and categories here.</p><button class="btn" id="im-y">Bring my data</button><button class="btn alt" id="im-n">Not now</button>`;
+    $('#im-y').onclick=async()=>{closeSheet();await doRestore(j)};$('#im-n').onclick=closeSheet});return true}
 function newPassword(){openSheet(el=>{el.innerHTML=`<h2 style="margin-top:4px">Set a new password</h2><label for="np">New password</label><input id="np" type="password" autocomplete="new-password"><p class="err" id="np-m"></p><button class="btn" id="np-s">Save password</button>`;
   $('#np-s').onclick=async()=>{const v=$('#np').value;if(v.length<8){$('#np-m').textContent='Use at least 8 characters.';return}const r=await sb.auth.updateUser({password:v});if(r.error){$('#np-m').textContent=r.error.message;return}
     history.replaceState(null,'',location.pathname+'#home');closeSheet();toast('Password changed')}})}
@@ -631,7 +639,7 @@ async function sync(){if(!me||syncing)return;syncing=true;status('Syncing…');t
   const {data:{session}}=await sb.auth.getSession();
   if(!session){loginScreen();return}
   me=session.user;render();livePrices();
-  try{status('Syncing…');const fresh=await pull();S.ready=true;render();if(fresh&&!S.profile.setup)onboard();
+  try{status('Syncing…');const fresh=await pull();S.ready=true;render();if(!importPending()&&fresh&&!S.profile.setup)onboard();
     if(inbox.length){const L=inbox.splice(0);saveMany(L)}await drainInbox();status('Synced')}
   catch(e){console.error(e);S.ready=true;status('Offline');render()}
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')sync()});
