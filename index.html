@@ -507,7 +507,7 @@ function shut(sw){delete sw.dataset.open;const r=sw.querySelector('.row');if(r)r
 function shift(d){let [y,m]=S.month.split('-').map(Number);m+=d;if(m<1){m=12;y--}if(m>12){m=1;y++}S.month=`${y}-${pad(m)}`;renderHome()}
 
 function renderAdd(el,t){
-  const isNew=!t;t=t?{...t}:{id:uid(),date:today(),amt:'',kind:'exp',acc:(S.profile.accounts[0]||{}).id,to:'',cat:'',merchant:'',note:'',src:'manual'};
+  const isNew=!t||!!t._new;if(t&&t._new){t={...t};delete t._new}t=t?{...t}:{id:uid(),date:today(),amt:'',kind:'exp',acc:(S.profile.accounts[0]||{}).id,to:'',cat:'',merchant:'',note:'',src:'manual'};
   const draw=()=>{
     const cs=S.profile.cats.filter(c=>c.kind===(t.kind==='inc'?'inc':'exp'));
     const opts=sel=>S.profile.accounts.map(a=>`<option value="${esc(a.id)}"${a.id===sel?' selected':''}>${esc(a.name)}</option>`).join('');
@@ -615,22 +615,24 @@ function editAccount(id){const a=id?{...acc(id)}:{id:uid(),name:'',type:'bank',o
   openSheet(el=>{el.innerHTML=`<h2 style="margin-top:4px">${id?'Edit account':'New account'}</h2>
   <label for="a-n">Name</label><input id="a-n" value="${esc(a.name)}" placeholder="CIB, NBE, Cash, InstaPay…">
   <label for="a-t">Type</label><select id="a-t">${[['cash','Cash'],['bank','Bank account'],['card','Credit card'],['wallet','Wallet / InstaPay'],['loan','Loan / installments (car, Souhoola, valU…)']].map(([k,n])=>`<option value="${k}"${a.type===k?' selected':''}>${n}</option>`).join('')}</select>
-  <label for="a-o" id="a-ol">${a.type==='card'||a.type==='loan'?'Amount you owe today (EGP)':'Balance today (EGP)'}</label><input id="a-o" inputmode="decimal" value="${esc(a.type==='card'||a.type==='loan'?Math.max(0,Math.abs(+a.opening||0)-(planState(a)?planState(a).auto*a.plan.mon:0)):(+a.opening||0))}">
-  <div id="a-lm"${a.type==='card'?'':' hidden'}><label for="a-l">Card limit (EGP)</label><input id="a-l" inputmode="decimal" value="${a.limit?esc(a.limit):''}" placeholder="e.g. 50000"></div>
-  <div id="a-pl"${a.type==='card'||a.type==='loan'?'':' hidden'}><label>Paying it in installments? (optional)</label><div class="two"><div><label for="a-pm" style="margin-top:0">I pay a month (EGP)</label><input id="a-pm" inputmode="decimal" value="${a.plan&&a.plan.mon?esc(a.plan.mon):''}"></div><div><label for="a-pn" style="margin-top:0">Months left</label><input id="a-pn" inputmode="numeric" value="${a.plan&&a.plan.n?esc(planState(a)?planState(a).left:a.plan.n):''}"></div></div>
+  <label for="a-o" id="a-ol">${a.type==='card'||a.type==='loan'?'Amount you owe today (EGP)':'Balance today (EGP)'}</label><input id="a-o" inputmode="decimal" value="${esc(a.type==='loan'?Math.max(0,Math.abs(+a.opening||0)-(planState(a)?planState(a).auto*a.plan.mon:0)):id?(a.type==='card'?Math.max(0,-Math.round(balance(a)*100)/100):Math.round(balance(a)*100)/100):0)}">
+  ${a.type==='card'&&id&&balance(a)<0?'<button class="btn alt" id="a-pay" style="margin-top:10px">I paid the card</button>':''}
+  <div id="a-lm"${a.type==='card'?'':' hidden'}><label for="a-l">Card limit (EGP)</label><input id="a-l" inputmode="decimal" value="${a.limit?esc(a.limit):''}" placeholder="e.g. 30000"><p class="note">The limit is the bank's money, not yours. Manny only counts what you spent with the card and haven't paid back yet.</p></div>
+  <div id="a-pl"${a.type==='loan'?'':' hidden'}><label>Paying it in installments? (optional)</label><div class="two"><div><label for="a-pm" style="margin-top:0">I pay a month (EGP)</label><input id="a-pm" inputmode="decimal" value="${a.plan&&a.plan.mon?esc(a.plan.mon):''}"></div><div><label for="a-pn" style="margin-top:0">Months left</label><input id="a-pn" inputmode="numeric" value="${a.plan&&a.plan.n?esc(planState(a)?planState(a).left:a.plan.n):''}"></div></div>
   <label for="a-pd">Payment day of the month</label><input id="a-pd" inputmode="numeric" value="${esc(a.plan&&a.plan.day||'')}" placeholder="e.g. 25">
   <label style="display:flex;gap:10px;align-items:center;font-weight:500"><input type="checkbox" id="a-pp" style="width:auto"${a.plan&&a.plan.paidMo===today().slice(0,7)?' checked':''}> I already paid this month's installment</label>
   <p class="note">Fill one of the two, I work out the other from what you owe. Each month on that day the amount comes off what you owe, unless you already logged a payment to this account that month.</p></div>
   <label for="a-k">SMS match words</label><input id="a-k" value="${esc(a.keys)}" placeholder="e.g. CIB, 1234">
   <p class="note">Comma separated. A message containing any of these words goes to this account. The last 4 digits of your card work best.</p>
   <button class="btn" id="a-s">Save</button>${id?'<button class="btn red" id="a-d">Delete account</button>':''}<button class="btn alt" id="a-x">Cancel</button>`;
-  $('#a-s').onclick=()=>{a.name=$('#a-n').value.trim();if(!a.name){toast('Give it a name');return}a.type=$('#a-t').value;const num=v=>parseFloat(normDigits(v).replace(/[−–]/g,'-').replace(/[^\d.\-]/g,''))||0;const ov=num($('#a-o').value);a.opening=(a.type==='card'||a.type==='loan')?-Math.abs(ov):ov;
-    if(a.type==='card'||a.type==='loan'){let pm=Math.abs(num($('#a-pm').value)),pn=Math.round(Math.abs(num($('#a-pn').value)));const owe=Math.abs(ov);
+  $('#a-s').onclick=()=>{a.name=$('#a-n').value.trim();if(!a.name){toast('Give it a name');return}a.type=$('#a-t').value;const num=v=>parseFloat(normDigits(v).replace(/[−–]/g,'-').replace(/[^\d.\-]/g,''))||0;const ov=num($('#a-o').value);const old=id?acc(id):null;const txd=old?balance({...old,plan:undefined})-(+old.opening||0):0;a.opening=a.type==='loan'?-Math.abs(ov):(a.type==='card'?-Math.abs(ov):ov)-(a.type==='loan'?0:txd);
+    if(a.type==='loan'){let pm=Math.abs(num($('#a-pm').value)),pn=Math.round(Math.abs(num($('#a-pn').value)));const owe=Math.abs(ov);
       if(pm&&!pn&&owe)pn=Math.ceil(owe/pm-0.001);if(pn&&!pm&&owe)pm=Math.round(owe/pn*100)/100;
       if(pm&&pn){const day=Math.min(28,Math.max(1,Math.round(num($('#a-pd').value))||+today().slice(8,10)));a.plan={mon:pm,n:pn,day,set:today()};if($('#a-pp').checked)a.plan.paidMo=today().slice(0,7)}else delete a.plan}else delete a.plan;S.dbgRaw=[...$('#a-o').value].map(c=>c.charCodeAt(0)).join(' ');a.keys=$('#a-k').value.trim();if(a.type==='card'&&num($('#a-l').value))a.limit=Math.abs(num($('#a-l').value));else delete a.limit;
     const i=S.profile.accounts.findIndex(x=>x.id===a.id);if(i>=0)S.profile.accounts[i]=a;else S.profile.accounts.push(a);saveProfile();closeSheet();render();toast('Saved '+a.name)};
   if($('#a-d'))$('#a-d').onclick=()=>{const used=[...S.tx.values()].some(t=>t.acc===a.id||t.to===a.id);if(used){toast('This account has entries. Rename it instead.');return}S.profile.accounts=S.profile.accounts.filter(x=>x.id!==a.id);saveProfile();closeSheet();render()};
-  $('#a-t').onchange=()=>{$('#a-lm').hidden=$('#a-t').value!=='card';$('#a-pl').hidden=!($('#a-t').value==='card'||$('#a-t').value==='loan');$('#a-ol').textContent=$('#a-t').value==='card'||$('#a-t').value==='loan'?'Amount you owe today (EGP)':'Balance today (EGP)'};
+  $('#a-t').onchange=()=>{$('#a-lm').hidden=$('#a-t').value!=='card';$('#a-pl').hidden=$('#a-t').value!=='loan';$('#a-ol').textContent=$('#a-t').value==='card'||$('#a-t').value==='loan'?'Amount you owe today (EGP)':'Balance today (EGP)'};
+  if($('#a-pay'))$('#a-pay').onclick=()=>{const from=S.profile.accounts.find(x=>x.type==='bank')||S.profile.accounts.find(x=>x.id!==a.id&&x.type!=='card'&&x.type!=='loan');closeSheet();setTimeout(()=>openSheet(el=>renderAdd(el,{_new:1,id:uid(),date:today(),amt:String(Math.max(0,-Math.round(balance(acc(a.id))))),kind:'trf',acc:from?from.id:'',to:a.id,cat:'',merchant:'',note:'Card payment',src:'manual'})),250)};
   $('#a-x').onclick=closeSheet})}
 
 /* setup */
