@@ -122,6 +122,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;min-width:0;width:100%;
 [dir=rtl] input,[dir=rtl] code{unicode-bidi:plaintext}[dir=rtl] .a,[dir=rtl] .acc b,[dir=rtl] .bar span:last-child{direction:ltr;unicode-bidi:isolate}[dir=rtl] .big,[dir=rtl] .trio b{direction:ltr;unicode-bidi:isolate;text-align:right}
 .sw{position:relative;overflow:hidden;border-bottom:1px solid var(--line)}.sw:last-child{border-bottom:0}.sw .row{position:relative;z-index:1;background:var(--panel);border-bottom:0;transition:transform .2s;touch-action:pan-y;user-select:none;-webkit-user-select:none}
 .swdel{position:absolute;top:0;bottom:0;right:0;width:96px;background:var(--red);color:#fff;font-weight:700;border-radius:10px}.swdel.l{right:auto;left:0}
+.sp2{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:14px;align-items:end}.sp2>div{min-width:0}.sp2 .big{font-size:clamp(32px,10.5vw,54px);overflow:hidden;text-overflow:ellipsis}.sp2>div+div{border-inline-start:1px solid var(--line);padding-inline-start:14px;border-radius:0}.sp2 .big.sm{font-size:clamp(22px,7vw,34px);color:var(--ink)}
 .trio .in{color:var(--green)}.trio .out{color:var(--red)}
 .lg{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 4px;border-radius:7px;color:#fff;font:800 9.5px/1 system-ui,-apple-system,sans-serif;letter-spacing:.2px;vertical-align:middle;margin-inline-end:8px;flex:none;direction:ltr}.lg{position:relative;overflow:hidden}.lg img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#fff;opacity:0}.lg.ok img{opacity:1}.lg.ok{border:1px solid var(--line)}.acc .lg{display:grid;width:max-content;min-width:30px;height:30px;font-size:10.5px;margin-bottom:8px}
 h2.cx{cursor:pointer;display:flex;justify-content:space-between;align-items:center;user-select:none;-webkit-user-select:none}h2.cx::after{content:'';width:9px;height:9px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:rotate(45deg);margin:0 6px 4px;transition:transform .2s}h2.cx[aria-expanded=false]::after{transform:rotate(-45deg);margin-bottom:0}.cxh{display:none!important}
@@ -339,9 +340,12 @@ function detail(k){const list=[...S.tx.values()].filter(t=>t.date&&t.date.starts
   else if(k==='inc'){T='Income';B=inn.map(rowHTML).join('');sum=si}
   else if(k==='spent'){T='Spent this month';const by={};for(const t of exp)by[t.cat]=(by[t.cat]||0)+t.amt;B=Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([c,v])=>line(esc((cat(c)||{}).name||'Other'),money(v)+' · '+Math.round(v/se*100)+'%')).join('')+exp.map(rowHTML).join('');sum=se}
   else if(k==='net'){T='Net';B=line('Income',money(si),'in')+line('Spent this month','−'+money(se),'out');sum=si-se}
+  else if(k==='today'){T='Spent today';const L=todayExp();B=L.map(rowHTML).join('');sum=L.reduce((s,t)=>s+t.amt,0)}
   else if(k==='entries'){T='Entries';B=list.map(rowHTML).join('');sum=null}
   openSheet(el=>{el.innerHTML=`<h2 style="margin-top:4px">${T}</h2>${sum!=null?`<div class="big" style="font-size:40px;margin-top:4px;color:var(${sum<0?'--red':'--ink'})">${money(sum)}</div>`:''}<div class="panel" style="margin-top:12px">${B||'<div class="empty">Nothing here.</div>'}</div>`;
     el.querySelectorAll('[data-a2]').forEach(b=>b.onclick=()=>editAccount(b.dataset.a2));el.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>editHold(b.dataset.h));bindRows('#sheetBody')})}
+const todayExp=()=>{const d=today();return [...S.tx.values()].filter(t=>t.kind==='exp'&&t.date===d).sort((a,b)=>(b.ts||0)-(a.ts||0))};
+const spentToday=()=>todayExp().reduce((s,t)=>s+t.amt,0);
 let q='';
 function renderHome(){
   const [y,m]=S.month.split('-').map(Number);
@@ -357,7 +361,7 @@ function renderHome(){
   if(rows)rows+='</div>';
   $('#v-home').innerHTML=`
   <div class="top"><div class="mon"><button class="ib" id="pm" aria-label="Previous month">‹</button><b>${new Date(y,m-1,15).toLocaleDateString(LOC,{month:'long',year:'numeric'})}</b><button class="ib" id="nm" aria-label="Next month">›</button></div></div>
-  <div class="stamp"><div data-det="spent"><div class="lbl">Spent this month</div><div class="big">${money(out)}</div></div>
+  <div class="stamp"><div class="sp2"><div data-det="spent"><div class="lbl">Spent this month</div><div class="big">${money(out)}</div></div><div data-det="today"><div class="lbl">Spent today</div><div class="big sm">${money(spentToday())}</div></div></div>
    <div class="trio"><div data-det="inc">Income<b class="in">${money(inn)}</b></div><div data-det="net">Net<b class="${inn-out<0?'out':'in'}">${inn-out<0?'−':''}${money(Math.abs(inn-out))}</b></div><div data-det="entries">Entries<b>${list.length}</b></div></div>
    <div class="trio" style="margin-top:6px">${(()=>{const o=haveOwe();return `<div data-det="have">I have<b class="in">${money(o.have)}</b></div><div data-det="owe">I owe this month<b class="${o.owe?'out':''}">${money(o.owe)}</b></div><div data-det="total">Total<b class="${o.have-o.owe<0?'out':'in'}">${money(o.have-o.owe)}</b></div>`})()}</div><div class="trio" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-top:6px"><div data-det="sav">Savings (gold, currency)<b>${money(savTot())}</b></div><div data-det="inv">Investments<b>${money(invTot())}</b></div></div>
    <div class="bars">${cats.map(([c,v])=>`<button class="bar" data-q="${esc((cat(c)||{}).name||'Other')}"><span>${esc((cat(c)||{}).name||'Other')}</span><span>${money(v)} · ${Math.round(v/out*100)}%</span><i><em style="width:${(v/max*100).toFixed(1)}%"></em></i></button>`).join('')||'<div class="empty">No spending logged this month yet. Tap Add, or paste a bank SMS.</div>'}</div></div>
