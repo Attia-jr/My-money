@@ -214,11 +214,12 @@ function parseSMS(raw){
   for(const re of [new RegExp(CUR+'\\s*'+NUM,'gi'),new RegExp(NUM+'\\s*'+CUR,'gi')])for(const m of t.matchAll(re))finds.push({i:m.index,v:parseFloat(m[1].replace(/,/g,''))});
   finds.sort((a,b)=>a.i-b.i);
   let amt=null,bal=null;
-  for(const f of finds){const before=t.slice(Math.max(0,f.i-30),f.i);if(/bal|رصيد|available|متاح/i.test(before)){if(bal==null)bal=f.v}else if(amt==null)amt=f.v}
+  const isRc=/شحن رصيد|تم شحن|recharged?|top.?up/i.test(t)&&!/بطاقة|card|حساب|account/i.test(t);
+  if(isRc&&finds.length){amt=finds[0].v;if(finds[1])bal=finds[1].v}else for(const f of finds){const before=t.slice(Math.max(0,f.i-30),f.i);if(/bal|رصيد|available|متاح/i.test(before)){if(bal==null)bal=f.v}else if(amt==null)amt=f.v}
   if(amt==null){const m=t.match(/(?:amount(?: of)?|value|بمبلغ|مبلغ|قيمة)\s*:?\s*([\d,]+(?:\.\d+)?)/i);if(m)amt=parseFloat(m[1].replace(/,/g,''))}
   if(amt==null||!(amt>0))return null;
   const cr=t.search(/(?:إلى|الى|في) حسابك|لحسابك|credited|deposit|received|refund|reversal|incoming|added to|has been added|you have received|إيداع|ايداع|إضافة|اضافة|استلام|استلمت|استرداد|وارد|تم تحويل مبلغ.{0,40}(?:إليك|لحسابك)/i);
-  const dr=t.search(/تحويل لحظي من|من حسابك|debited|purchase|spent|paid|payment|withdraw|\bATM\b|\bPOS\b|transfer(?:red)? to|sent|charged|deducted|خصم|شراء|سحب|دفع|مشتريات|تحويل (?:الى|إلى)|ارسال|إرسال|سداد/i);
+  const dr=t.search(/تحويل لحظي من|من حسابك|debited|purchase|spent|paid|payment|withdraw|\bATM\b|\bPOS\b|transfer(?:red)? to|sent|charged|deducted|خصم|شراء|سحب|دفع|مشتريات|تحويل (?:الى|إلى)|ارسال|إرسال|سداد|شحن|recharge|top.?up/i);
   if(cr<0&&dr<0)return null;
   let kind=cr>=0&&(dr<0||cr<dr)?'inc':'exp';
   let merchant='';
@@ -248,13 +249,14 @@ function parseSMS(raw){
   let to='',accId2='';
   if(kind==='exp'&&/\bATM\b|cash withdrawal|سحب نقد|سحب من ماكينة|صراف/i.test(t)){const c=S.profile.accounts.find(a=>a.type==='cash');if(c&&c.id!==accId){kind='trf';to=c.id}}
   let catId='';
+  if(isRc){kind='exp';merchant='Mobile recharge';catId='bills'}
   if(kind==='inc')catId=/salary|payroll|مرتب|راتب/i.test(t)?'salary':(/transfer|تحويل|instapay|انستا/i.test(t)?'tin':'oinc');
   else if(kind==='exp'){const ml=merchant.toLowerCase();for(const k in S.profile.merch){if(ml&&ml.includes(k)){catId=S.profile.merch[k];break}}
     if(!catId){const hit=KW.find(([,re])=>re.test(merchant)||re.test(t));catId=hit?hit[0]:'other'}}
   if(catId&&!cat(catId))catId=(S.profile.cats.find(c=>c.kind===(kind==='inc'?'inc':'exp'))||{}).id||'';
   if(plan&&kind==='exp'){const lo=S.profile.accounts.find(a=>a.type==='loan'&&(a.id===accId||!best));if(lo&&!best)accId2=lo.id}
   const r={id:uid(),date,amt,kind,acc:accId2||accId,to,cat:catId,merchant,note:bank?bank+(l4?' ••'+l4:''):'',src:'sms',h:strHash(full),bal,raw:raw.trim()};
-  if(plan)r.plan=plan;if(newAcc&&!acc(newAcc.id))r.newAcc=newAcc;if(learnL4)r.learn=learnL4;return r;
+  if(plan)r.plan=plan;if(newAcc&&!acc(newAcc.id))r.newAcc=newAcc;if(learnL4)r.learn=learnL4;if(isRc){r.rc=true;r.bal=null}return r;
 }
 function splitSMS(text){
   const parts=text.split(/\n\s*(?:-{3,}|={3,})?\s*\n/).map(s=>s.trim()).filter(s=>/\d/.test(normDigits(s)));
@@ -269,6 +271,9 @@ function decodeHashSMS(h){try{try{h=decodeURIComponent(h)}catch(e){}h=h.replace(
   const bin=atob(b);const u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new TextDecoder('utf-8').decode(u)}catch(e){return ''}}
 function saveMany(L){L=L.filter(x=>!isPromo(x));if(!L.length)return;if(L.length===1)return autoSave(L[0]);let n=0,bad=[];for(const t of L){const r=autoSave(t,true);if(r===true)n++;else if(r==='bad')bad.push({bad:true,raw:t})}
   if(bad.length){pending=bad;location.hash='#sms'}else location.hash='#home';toast(n+' of '+L.length+' messages saved'+(bad.length?' · '+bad.length+' need a look':''))}
+// a phone top-up shows up twice: the network's SMS and the bank's card SMS. Keep only the bank one.
+function twin(r){if(!r||r.kind!=='exp')return null;const dd=x=>new Date(x+'T12:00').getTime();
+  for(const t of S.tx.values())if(t.kind==='exp'&&!!t.rc!==!!r.rc&&Math.abs(t.amt-r.amt)<0.01&&Math.abs(dd(t.date)-dd(r.date||today()))<=864e5)return t;return null}
 function autoSave(txt,quiet){
   if(isPromo(txt)){if(quiet)return 'skip';toast('Ignored: that looks like an ad, not a bank message');location.hash='#home';return}
   const seen=new Set([...S.tx.values()].flatMap(t=>[t.h,t.h2]).filter(Boolean));
@@ -278,6 +283,7 @@ function autoSave(txt,quiet){
     // links carry a shortened SMS, so two equal transfers look alike: only a repeat within 2 minutes is a duplicate
     if(Date.now()-old<120000){if(quiet)return 'dup';toast('Already saved');location.hash='#home';return}
     r.h=r.h+'-'+Date.now().toString(36)}
+  const tw=twin(r);if(tw){if(r.rc){if(quiet)return 'dup';toast('Already saved from your bank message');location.hash='#home';return}if(tw.rc)delTx(tw.id)}
   pending=[r];const o=findPair(r);
   if(o){saveAsTransfer(0)}else savePending(0,true);
   S.month=(r.date||today()).slice(0,7);if(quiet)return true;location.hash='#home';
@@ -384,7 +390,7 @@ function renderSMS(){
   <button class="btn" id="smsGo">Read messages</button><div id="smsOut"></div>`;
   $('#smsGo').onclick=()=>{const txt=$('#smsIn').value;if(!txt.trim()){toast('Paste a message first');return}
     const seen=new Set([...S.tx.values()].flatMap(t=>[t.h,t.h2]).filter(Boolean));
-    const parts=splitSMS(txt);pending=parts.map(p=>{const r=parseSMS(p);if(r)r.dup=seen.has(r.h);return r||{bad:true,raw:p}});drawPending()};
+    const parts=splitSMS(txt);pending=parts.map(p=>{const r=parseSMS(p);if(r)r.dup=seen.has(r.h)||!!(r.rc&&twin(r));return r||{bad:true,raw:p}});drawPending()};
   if(pending.length===1&&pending[0].bad)$('#smsIn').value=pending[0].raw;
   setTimeout(()=>$('#smsIn')&&$('#smsIn').focus(),50);drawPending();
 }
@@ -417,7 +423,7 @@ function drawPending(){
 function applyAcc(p){if(!p)return;let ch=false;if(p.newAcc&&!acc(p.newAcc.id)){S.profile.accounts.push({...p.newAcc});ch=true}
   if(p.learn){const a=acc(p.learn.id);if(a&&!(a.keys||'').split(/[,،]/).map(x=>x.trim()).includes(p.learn.l4)){a.keys=[a.keys,p.learn.l4].filter(Boolean).join(', ');ch=true}}
   delete p.newAcc;delete p.learn;if(ch)saveProfile()}
-function savePending(i,quiet){const p=pending[i];applyAcc(p);const rec={id:p.id,date:p.date,amt:p.amt,kind:p.kind,acc:p.acc,to:p.to||'',cat:p.cat||'',merchant:p.merchant||'',note:p.note||'',src:'sms',h:p.h,ts:Date.now()};if(p.plan)rec.plan=p.plan;putTx(rec);p.done=true;if(!quiet){drawPending();toast('Saved')}}
+function savePending(i,quiet){const p=pending[i];applyAcc(p);const rec={id:p.id,date:p.date,amt:p.amt,kind:p.kind,acc:p.acc,to:p.to||'',cat:p.cat||'',merchant:p.merchant||'',note:p.note||'',src:'sms',h:p.h,ts:Date.now()};if(p.plan)rec.plan=p.plan;if(p.rc)rec.rc=true;else{const tw=twin(rec);if(tw&&tw.rc)delTx(tw.id)}putTx(rec);p.done=true;if(!quiet){drawPending();toast('Saved')}}
 
 /* accounts */
 function renderAccounts(){

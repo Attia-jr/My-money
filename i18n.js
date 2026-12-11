@@ -29,7 +29,7 @@ var D={
 'Home & rent':'بيت وإيجار','Entertainment':'ترفيه','Family':'العيلة','Education':'تعليم','Salary':'المرتب','Transfers in':'تحويلات جاية','Other income':'دخل تاني','Cash':'كاش',
 'Paste one or more bank or InstaPay messages. Leave an empty line between messages. Press and hold in the box, then tap Paste.':'الصق رسالة أو أكتر من البنك أو إنستاباي. سيب سطر فاضي بين كل رسالة والتانية. دوس مطولًا جوه المربع وبعدين Paste.',
 'Read messages':'اقرأ الرسائل','Paste a message first':'الصق رسالة الأول','Cash withdrawal':'سحب كاش','Save as transfer':'احفظها كتحويل','Saved as transfer':'اتحفظت كتحويل',
-'Looks like you already saved this one.':'شكلك حفظت الرسالة دي قبل كده.','Edit':'تعديل','Already saved':'محفوظة قبل كده','Transfer fee':'رسوم تحويل',
+'Looks like you already saved this one.':'شكلك حفظت الرسالة دي قبل كده.','Edit':'تعديل','Already saved':'محفوظة قبل كده','Transfer fee':'رسوم تحويل','Mobile recharge':'شحن رصيد موبايل','Already saved from your bank message':'محفوظة قبل كده من رسالة البنك',
 'No amount found in this message. Add it by hand, or send me this format so I can teach the app.':'مش لاقي مبلغ في الرسالة دي. ضيفها بإيدك.',
 'Ignored: that looks like an ad, not a bank message':'اتجاهلت: دي شكلها إعلان مش رسالة بنك',
 'Everything together':'كله على بعضه','Bank account':'حساب بنكي','Credit card':'كريديت كارد','Wallet / InstaPay':'محفظة / إنستاباي','Installments':'أقساط',
