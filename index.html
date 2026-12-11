@@ -171,6 +171,11 @@ const KW=[['groc',/carrefour|spinneys|hyper|seoudi|kazyon|metro market|gourmet|k
  ['fun',/netflix|spotify|shahid|watch it|cinema|vox|playstation|steam|apple\.com|google|youtube/i],
  ['edu',/school|university|course|udemy|coursera|مدرسة|جامعة/i]];
 const strHash=s=>{let h=5381;for(const c of s.replace(/\s+/g,' ').trim())h=(h*33^c.charCodeAt(0))>>>0;return h.toString(36)};
+// ads and offers also mention EGP: never log them
+function isPromo(raw){const t=normDigits(String(raw||''));
+  const promo=/\b(?:off|code|promo|offers?|discount|deals?|sale|expires?|expired|win|voucher|coupon|unsubscribe|stop to|shop now|order now|limited)\b|%|https?:\/\/|www\.|\b[a-z0-9-]+\.(?:co|com|me|ly|link|app)\/|عرض|عروض|كود|كوبون|استمتع|اشترك|لفترة محدودة|اطلب الآن/i.test(t);
+  const txn=/\*{2,}\s*\d|x{2,}\d|ending(?: in)?\s*\d|account|a\/c|\bacc\b|حساب|رصيد|balance|available|ref(?:erence)?\b|IPN|instapay|انستا/i.test(t);
+  return promo&&!txn}
 function parseSMS(raw){
   const full=normDigits(raw);
   let plan=null;
@@ -188,11 +193,12 @@ function parseSMS(raw){
   if(amt==null||!(amt>0))return null;
   const cr=t.search(/(?:إلى|الى|في) حسابك|لحسابك|credited|deposit|received|refund|reversal|incoming|added to|has been added|you have received|إيداع|ايداع|إضافة|اضافة|استلام|استلمت|استرداد|وارد|تم تحويل مبلغ.{0,40}(?:إليك|لحسابك)/i);
   const dr=t.search(/تحويل لحظي من|من حسابك|debited|purchase|spent|paid|payment|withdraw|\bATM\b|\bPOS\b|transfer(?:red)? to|sent|charged|deducted|خصم|شراء|سحب|دفع|مشتريات|تحويل (?:الى|إلى)|ارسال|إرسال|سداد/i);
+  if(cr<0&&dr<0)return null;
   let kind=cr>=0&&(dr<0||cr<dr)?'inc':'exp';
   let merchant='';
   const stop='(?=\\s+(?:on|in|dated|at\\s+\\d|ref|بتاريخ|يوم|في)\\b|\\s+\\d{1,2}[\\/\\-.]\\d|\\s*[.,;،]\\s|\\s*[.،]?\\s*$|\\n)';
   const pats=[new RegExp('\\b(?:at|@)\\s+(?!\\d)(.+?)'+stop,'i'),new RegExp('\\b(?:to|from)\\s+(?!your|account|card|a\\/c|acc|the\\b|\\d)(.+?)'+stop,'i'),new RegExp('(?:^|\\s)(?:لدى|لدي|عند|من|إلى|الى|لصالح)\\s+(?!حساب|بطاق|كارت)(.+?)(?=\\s+(?:بتاريخ|يوم|في|الساعة|برقم|رقم)(?:\\s|$)|\\s+\\d|\\s*[.,;،(]|\\s*$|\\n)')];
-  for(const p of pats){const m=t.match(p);if(m&&m[1].trim().length>1){merchant=m[1].trim().replace(/^\(|\)$/g,'').replace(/\s*\(.*$/,'').replace(/[.,;:،\-]+$/,'').trim().slice(0,40).trim();break}}
+  for(const p of pats){const m=t.match(p);if(m&&m[1].trim().length>1){merchant=m[1].trim().replace(/^\(|\)$/g,'').replace(/\s*\(.*$/,'').replace(/\s+(?:was|has|is|have)\b.*$/i,'').replace(/[.,;:،\-]+$/,'').trim().slice(0,40).trim();break}}
   if(!merchant&&/تحويل لحظي|instant transfer|\bIPN\b|insta\s?pay|انستا/i.test(t))merchant=kind==='inc'?'InstaPay in':'InstaPay transfer';
   let date=today();
   let dm=t.match(/(\d{4})[\/\-.](\d{1,2})[\/\-.](\d{1,2})/);
@@ -235,9 +241,10 @@ const views=['home','add','sms','accounts','setup'];
 let inbox=[];
 function decodeHashSMS(h){try{try{h=decodeURIComponent(h)}catch(e){}h=h.replace(/\s+/g,'');let b=h.slice(2).replace(/[^A-Za-z0-9-]/g,'').replace(/-p/g,'+').replace(/-s/g,'/');while(b.length%4)b+='=';
   const bin=atob(b);const u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new TextDecoder('utf-8').decode(u)}catch(e){return ''}}
-function saveMany(L){if(L.length===1)return autoSave(L[0]);let n=0,bad=[];for(const t of L){const r=autoSave(t,true);if(r===true)n++;else if(r==='bad')bad.push({bad:true,raw:t})}
+function saveMany(L){L=L.filter(x=>!isPromo(x));if(!L.length)return;if(L.length===1)return autoSave(L[0]);let n=0,bad=[];for(const t of L){const r=autoSave(t,true);if(r===true)n++;else if(r==='bad')bad.push({bad:true,raw:t})}
   if(bad.length){pending=bad;location.hash='#sms'}else location.hash='#home';toast(n+' of '+L.length+' messages saved'+(bad.length?' · '+bad.length+' need a look':''))}
 function autoSave(txt,quiet){
+  if(isPromo(txt)){if(quiet)return 'skip';toast('Ignored: that looks like an ad, not a bank message');location.hash='#home';return}
   const seen=new Set([...S.tx.values()].flatMap(t=>[t.h,t.h2]).filter(Boolean));
   const r=parseSMS(txt);
   if(!r){if(quiet)return 'bad';pending=[{bad:true,raw:txt}];location.hash='#sms';return}
