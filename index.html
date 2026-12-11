@@ -46,7 +46,7 @@ button{cursor:pointer;border:0;background:none}
 .big{font-size:clamp(40px,12vw,56px);font-weight:700;line-height:1.05;letter-spacing:-.02em;color:var(--red);white-space:nowrap}
 .big small{font-size:.4em;font-weight:500;color:var(--mute);margin-left:6px}
 .trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:16px;border-top:1px solid var(--line);padding-top:12px}
-.trio div{font-size:13px;color:var(--mute)}.trio b{display:block;font-size:17px;color:var(--ink);white-space:nowrap}
+.trio div{font-size:13px;color:var(--mute)}.trio b{display:block;font-size:clamp(13px,4.2vw,17px);overflow:hidden;text-overflow:ellipsis;color:var(--ink);white-space:nowrap}
 .bars{margin-top:14px}
 .bar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:9px 0;border-bottom:1px solid var(--line);width:100%;text-align:start}
 .bar span{white-space:nowrap}.bar i{grid-column:1/-1;height:6px;border-radius:3px;background:var(--soft);overflow:hidden}
@@ -123,7 +123,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;min-width:0;width:100%;
 .sw{position:relative;overflow:hidden;border-bottom:1px solid var(--line)}.sw:last-child{border-bottom:0}.sw .row{position:relative;z-index:1;background:var(--panel);border-bottom:0;transition:transform .2s;touch-action:pan-y;user-select:none;-webkit-user-select:none}
 .swdel{position:absolute;top:0;bottom:0;right:0;width:96px;background:var(--red);color:#fff;font-weight:700;border-radius:10px}.swdel.l{right:auto;left:0}
 .trio .in{color:var(--green)}.trio .out{color:var(--red)}
-.lg{width:22px;height:22px;border-radius:6px;background:#fff;object-fit:contain;vertical-align:middle;margin-inline-end:8px;flex:none;border:1px solid var(--line)}.acc .lg{width:26px;height:26px;display:block;margin-bottom:6px}
+.lg{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 4px;border-radius:7px;color:#fff;font:800 9.5px/1 system-ui,-apple-system,sans-serif;letter-spacing:.2px;vertical-align:middle;margin-inline-end:8px;flex:none;direction:ltr}.acc .lg{display:grid;width:max-content;min-width:30px;height:30px;font-size:10.5px;margin-bottom:8px}
 </style>
 </head>
 <body>
@@ -152,7 +152,7 @@ const pad=n=>String(n).padStart(2,'0');
 const ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 const today=()=>ymd(new Date());
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-const money=n=>(Math.round(n*100)/100).toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:2});
+const money=n=>Math.round(+n||0).toLocaleString('en-US',{maximumFractionDigits:0});
 const LOC=(window.MANNY&&MANNY.loc)||'en-GB',ISAR=!!(window.MANNY&&MANNY.lang==='ar');
 const MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
 
@@ -311,11 +311,11 @@ function renderHome(){
   if(rows)rows+='</div>';
   $('#v-home').innerHTML=`
   <div class="top"><div class="mon"><button class="ib" id="pm" aria-label="Previous month">‹</button><b>${new Date(y,m-1,15).toLocaleDateString(LOC,{month:'long',year:'numeric'})}</b><button class="ib" id="nm" aria-label="Next month">›</button></div></div>
-  <div class="stamp"><div class="lbl">Spent this month</div><div class="big">${money(out)}<small>EGP</small></div>
+  <div class="stamp"><div class="lbl">Spent this month</div><div class="big">${money(out)}</div>
    <div class="trio"><div>Income<b class="in">${money(inn)}</b></div><div>Net<b class="${inn-out<0?'out':'in'}">${inn-out<0?'−':''}${money(Math.abs(inn-out))}</b></div><div>Entries<b>${list.length}</b></div></div>
-   <div class="trio" style="margin-top:6px">${(()=>{const o=haveOwe();return `<div>I have<b class="in">${money(o.have)} EGP</b></div><div>I owe this month<b class="${o.owe?'out':''}">${money(o.owe)} EGP</b></div><div>Total<b class="${o.have-o.owe<0?'out':'in'}">${money(o.have-o.owe)} EGP</b></div>`})()}</div><div class="trio" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-top:6px"><div>Savings (gold, currency)<b>${money(savTot())} EGP</b></div><div>Investments<b>${money(invTot())} EGP</b></div></div>
+   <div class="trio" style="margin-top:6px">${(()=>{const o=haveOwe();return `<div>I have<b class="in">${money(o.have)}</b></div><div>I owe this month<b class="${o.owe?'out':''}">${money(o.owe)}</b></div><div>Total<b class="${o.have-o.owe<0?'out':'in'}">${money(o.have-o.owe)}</b></div>`})()}</div><div class="trio" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-top:6px"><div>Savings (gold, currency)<b>${money(savTot())}</b></div><div>Investments<b>${money(invTot())}</b></div></div>
    <div class="bars">${cats.map(([c,v])=>`<button class="bar" data-q="${esc((cat(c)||{}).name||'Other')}"><span>${esc((cat(c)||{}).name||'Other')}</span><span>${money(v)} · ${Math.round(v/out*100)}%</span><i><em style="width:${(v/max*100).toFixed(1)}%"></em></i></button>`).join('')||'<div class="empty">No spending logged this month yet. Tap Add, or paste a bank SMS.</div>'}</div></div>
-  <h2>Accounts</h2><div class="accs">${S.profile.accounts.map(a=>{const pl=!!planState(a);const b=pl?balance(a):nowBal(a);return `<button class="acc" data-acc="${esc(a.id)}">${logoOf(a)}<small>${esc(a.name)}</small>${a.type==='card'?`<small>I owe</small><b class="${balance(a)<0?'out':''}">${money(Math.max(0,-balance(a)))}</b>`:`<b class="${b<0&&!pl?'out':''}" style="${pl?'color:var(--mute)':''}">${money(b)}</b>`} <small style="display:inline">EGP</small>${a.type==='card'?cardLine(a):pl?`<small>Not counted · this month ${monthDue(a).due?money(monthDue(a).due)+' due':'paid'}</small>`:''}</button>`}).join('')}</div>
+  <h2>Accounts</h2><div class="accs">${S.profile.accounts.map(a=>{const pl=!!planState(a);const b=pl?balance(a):nowBal(a);return `<button class="acc" data-acc="${esc(a.id)}">${logoOf(a)}<small>${esc(a.name)}</small>${a.type==='card'?`<small>I owe</small><b class="${balance(a)<0?'out':''}">${money(Math.max(0,-balance(a)))}</b>`:`<b class="${b<0&&!pl?'out':''}" style="${pl?'color:var(--mute)':''}">${money(b)}</b>`}${a.type==='card'?cardLine(a):pl?`<small>Not counted · this month ${monthDue(a).due?money(monthDue(a).due)+' due':'paid'}</small>`:''}</button>`}).join('')}</div>
   <h2>Entries</h2><input class="search" id="q" type="search" placeholder="Search merchant, category, amount" value="${esc(q)}">
   ${rows||'<div class="empty">Nothing here.</div>'}`;
   $('#pm').onclick=()=>shift(-1);$('#nm').onclick=()=>shift(1);
@@ -401,13 +401,13 @@ function drawPending(){
   const out=$('#smsOut');if(!out)return;
   const ok=pending.filter(p=>!p.bad&&!p.done);
   out.innerHTML=(ok.length>1?`<button class="btn alt" id="saveAll">Save all ${ok.filter(p=>!p.dup).length} new</button>`:'')+pending.map((p,i)=>{
-    if(p.done)return `<div class="card note">Saved: ${esc(p.merchant||'entry')} · ${money(p.amt)} EGP</div>`;
+    if(p.done)return `<div class="card note">Saved: ${esc(p.merchant||'entry')} · ${money(p.amt)}</div>`;
     if(p.bad)return `<div class="card"><div class="flag">No amount found in this message. Add it by hand, or send me this format so I can teach the app.</div><div class="raw">${esc(p.raw)}</div></div>`;
     const a=acc(p.acc)||p.newAcc,c=cat(p.cat);
     return `<div class="card"><div class="row" style="border:0;padding:0"><span><b>${esc(p.kind==='trf'?'Cash withdrawal':p.merchant||(c?c.name:'Entry'))}</b></span><span class="a ${p.kind==='exp'?'out':p.kind==='inc'?'in':''}">${p.kind==='exp'?'−':p.kind==='inc'?'+':''}${money(p.amt)}</span>
     <span class="m">${esc([p.kind==='trf'?'Transfer to '+((acc(p.to)||{}).name||''):c&&c.name,a&&a.name,p.date,p.bal!=null?'Bal '+money(p.bal):''].filter(Boolean).join(' · '))}</span></div>
     ${(()=>{const o=findPair(p);if(!o)return '';const fr=acc(p.kind==='exp'?p.acc:o.acc),to=acc(p.kind==='exp'?o.acc:p.acc);return `<div class="note">Looks like a transfer from ${esc(fr?fr.name:'?')} to ${esc(to?to.name:'?')}.</div><button class="btn" data-tr="${i}" style="margin-top:8px">Save as transfer</button>`})()}
-    ${p.plan?`<div class="note">Installments: ${money(p.plan.inst)} EGP a month from ${esc(p.plan.first)}</div>`:''}${p.dup?'<div class="flag">Looks like you already saved this one.</div>':''}<div class="raw">${esc(p.raw)}</div>
+    ${p.plan?`<div class="note">Installments: ${money(p.plan.inst)} a month from ${esc(p.plan.first)}</div>`:''}${p.dup?'<div class="flag">Looks like you already saved this one.</div>':''}<div class="raw">${esc(p.raw)}</div>
     <div class="acts"><button class="btn alt" data-ed="${i}">Edit</button><button class="btn" data-ok="${i}">Save</button></div></div>`}).join('');
   out.querySelectorAll('[data-tr]').forEach(b=>b.onclick=()=>saveAsTransfer(+b.dataset.tr));
   out.querySelectorAll('[data-ok]').forEach(b=>b.onclick=()=>savePending(+b.dataset.ok));
@@ -423,7 +423,7 @@ function savePending(i,quiet){const p=pending[i];applyAcc(p);const rec={id:p.id,
 function renderAccounts(){
   const total=S.profile.accounts.reduce((s,a)=>s+nowBal(a),0);
   $('#v-accounts').innerHTML=`<h2 style="margin-top:8px">Accounts</h2>
-  <div class="stamp"><div class="lbl">Total</div><div class="big" style="color:var(${total<0?'--red':'--ink'})">${money(total)}<small>EGP</small></div><div class="trio" style="grid-template-columns:repeat(2,minmax(0,1fr))">${(()=>{const o=haveOwe();return `<div>I have<b class="in">${money(o.have)} EGP</b></div><div>I owe this month<b class="${o.owe?'out':''}">${money(o.owe)} EGP</b></div>`})()}</div><div class="trio"><div>Savings (gold, currency)<b>${money(savTot())} EGP</b></div><div>Investments<b>${money(invTot())} EGP</b></div><div>Everything together<b class="${total+savTot()+invTot()<0?'out':'in'}">${money(total+savTot()+invTot())} EGP</b></div></div></div>
+  <div class="stamp"><div class="lbl">Total</div><div class="big" style="color:var(${total<0?'--red':'--ink'})">${money(total)}</div><div class="trio" style="grid-template-columns:repeat(2,minmax(0,1fr))">${(()=>{const o=haveOwe();return `<div>I have<b class="in">${money(o.have)}</b></div><div>I owe this month<b class="${o.owe?'out':''}">${money(o.owe)}</b></div>`})()}</div><div class="trio"><div>Savings (gold, currency)<b>${money(savTot())}</b></div><div>Investments<b>${money(invTot())}</b></div><div>Everything together<b class="${total+savTot()+invTot()<0?'out':'in'}">${money(total+savTot()+invTot())}</b></div></div></div>
   <div class="panel" style="margin-top:14px">${S.profile.accounts.map(a=>`<button class="row" data-a="${esc(a.id)}"><span style="display:flex;align-items:center;min-width:0">${logoOf(a)}${esc(a.name)}</span>${planState(a)?`<span class="a" style="color:var(--mute)">${money(balance(a))}</span>`:`<span class="a ${nowBal(a)<0?'out':''}">${money(nowBal(a))}</span>`}<span class="m">${esc({cash:'Cash',bank:'Bank account',card:'Credit card',wallet:'Wallet / InstaPay',loan:'Installments'}[a.type]||a.type)}${a.type==='card'&&a.limit?' · Limit '+money(a.limit)+' · Left '+money(Math.max(0,a.limit+Math.min(0,balance(a)))):''}${planLine(a)}${a.keys?' · SMS match: '+esc(a.keys):''}</span></button>`).join('')}</div>
   ${instHTML()}
   <button class="btn" id="addAcc">Add account</button>
@@ -446,7 +446,7 @@ function instHTML(){const td=today();const items=[];
   const accP=S.profile.accounts.map(a=>({a,ps:planState(a)})).filter(x=>x.ps&&x.ps.left);
   if(!items.length&&!accP.length)return '';items.sort((a,b)=>a.next.localeCompare(b.next));
   const monthly=items.reduce((s,i)=>s+i.t.plan.inst,0)+accP.reduce((s,x)=>s+x.a.plan.mon,0);
-  return `<h2>Installments</h2><div class="panel">${accP.map(({a,ps})=>`<button class="row" data-a="${esc(a.id)}"><span>${esc(a.name)}</span><span class="a out">${money(a.plan.mon)}</span><span class="m">Next on ${esc(new Date(ps.next+'T12:00').toLocaleDateString(LOC,{day:'numeric',month:'short',year:'numeric'}))} · ${ps.left} left · last on ${esc(new Date(ps.end+'T12:00').toLocaleDateString(LOC,{month:'short',year:'numeric'}))}</span></button>`).join('')}${items.map(({t,next,left})=>`<button class="row" data-tx="${esc(t.id)}"><span>${esc(t.merchant||'Purchase')} · ${esc((acc(t.acc)||{}).name||'')}</span><span class="a out">${money(t.plan.inst)}</span><span class="m">Next on ${esc(new Date(next+'T12:00').toLocaleDateString(LOC,{day:'numeric',month:'short',year:'numeric'}))} · about ${left} left of ${money(t.amt)}</span></button>`).join('')}</div><p class="note">About ${money(monthly)} EGP a month in installments. Payments come off automatically on the payment day. If you log a transfer to that account in a month, that counts as the payment instead.</p>`}
+  return `<h2>Installments</h2><div class="panel">${accP.map(({a,ps})=>`<button class="row" data-a="${esc(a.id)}"><span>${esc(a.name)}</span><span class="a out">${money(a.plan.mon)}</span><span class="m">Next on ${esc(new Date(ps.next+'T12:00').toLocaleDateString(LOC,{day:'numeric',month:'short',year:'numeric'}))} · ${ps.left} left · last on ${esc(new Date(ps.end+'T12:00').toLocaleDateString(LOC,{month:'short',year:'numeric'}))}</span></button>`).join('')}${items.map(({t,next,left})=>`<button class="row" data-tx="${esc(t.id)}"><span>${esc(t.merchant||'Purchase')} · ${esc((acc(t.acc)||{}).name||'')}</span><span class="a out">${money(t.plan.inst)}</span><span class="m">Next on ${esc(new Date(next+'T12:00').toLocaleDateString(LOC,{day:'numeric',month:'short',year:'numeric'}))} · about ${left} left of ${money(t.amt)}</span></button>`).join('')}</div><p class="note">About ${money(monthly)} a month in installments. Payments come off automatically on the payment day. If you log a transfer to that account in a month, that counts as the payment instead.</p>`}
 function editAccount(id){const a=id?{...acc(id)}:{id:uid(),name:'',type:'bank',opening:0,keys:''};
   openSheet(el=>{el.innerHTML=`<h2 style="margin-top:4px">${id?'Edit account':'New account'}</h2>
   <label for="a-n">Name</label><input id="a-n" value="${esc(a.name)}" placeholder="CIB, NBE, Cash, InstaPay…">
@@ -521,9 +521,9 @@ function editCat(id,kind){const c=id?{...cat(id)}:{id:uid(),name:'',kind};
 
 /* first run: pick your banks */
 const PROV=[['CIB','bank'],['NBE','bank'],['Banque Misr','bank'],['QNB','bank'],['FAB Misr','bank'],['ABK','bank'],['HSBC','bank'],['AAIB','bank'],['Banque du Caire','bank'],['Alex Bank','bank'],['ADIB','bank'],['Emirates NBD','bank'],['Souhoola','loan'],['valU','loan'],['Vodafone Cash','wallet']];
-const LOGO={'CIB':'cib.com.eg','NBE':'nbe.com.eg','Banque Misr':'banquemisr.com','QNB':'qnbalahli.com','FAB Misr':'bankfab.com','ABK':'abkegypt.com','HSBC':'hsbc.com.eg','AAIB':'aaib.com','Banque du Caire':'bdc.com.eg','Alex Bank':'alexbank.com','ADIB':'adib.eg','Emirates NBD':'emiratesnbd.com.eg','Souhoola':'souhoola.com','valU':'valu.com.eg','Vodafone Cash':'vodafone.com.eg','InstaPay':'ipn.eg','Fawry':'fawry.com','Banque Misr ':'banquemisr.com'};
+const LOGO={'CIB':['CIB','#0b4a8b'],'NBE':['NBE','#006b3f'],'Banque Misr':['BM','#8a1538'],'QNB':['QNB','#5c1f4f'],'FAB Misr':['FAB','#0b2341'],'ABK':['ABK','#00694a'],'HSBC':['HSBC','#db0011'],'AAIB':['AAIB','#00467f'],'Banque du Caire':['BdC','#005baa'],'Alex Bank':['ALEX','#c8102e'],'ADIB':['ADIB','#007a87'],'Emirates NBD':['ENBD','#072b5e'],'Souhoola':['S','#f26522'],'valU':['valU','#00a19a'],'Vodafone Cash':['VF','#e60000'],'InstaPay':['IPN','#4b2a85'],'Fawry':['F','#f7b500']};
 const LRX=[['NBE',/\bNBE\b|الأهلي المصري|البنك الأهلي$/i],['Banque Misr',/banque ?misr|بنك مصر|\bBM\b/i],['FAB Misr',/\bFAB\b/i],['Banque du Caire',/banque du caire|بنك القاهرة/i],['Alex Bank',/alex ?bank|بنك الإسكندرية/i],['Emirates NBD',/emirates/i],['Vodafone Cash',/vodafone/i],['InstaPay',/insta ?pay|انستا/i]];
-function logoOf(a){if(!a||a.type==='cash')return '';const t=(a.name||'')+' '+(a.keys||'');let k=Object.keys(LOGO).find(n=>new RegExp('(^|[^A-Za-z])'+n.trim().replace(/ /g,'\\s*')+'([^A-Za-z]|$)','i').test(t));if(!k){const m=LRX.find(([,r])=>r.test(t));k=m&&m[0]}return k?`<img class="lg" alt="" loading="lazy" src="https://www.google.com/s2/favicons?domain=${LOGO[k]}&sz=64" onerror="this.remove()">`:''}
+function logoOf(a){if(!a)return '';if(a.type==='cash')return '<span class="lg" aria-hidden="true" style="background:#2f7a46">EGP</span>';const t=(a.name||'')+' '+(a.keys||'');let k=Object.keys(LOGO).find(n=>new RegExp('(^|[^A-Za-z])'+n.trim().replace(/ /g,'\\s*')+'([^A-Za-z]|$)','i').test(t));if(!k){const m=LRX.find(([,r])=>r.test(t));k=m&&m[0]}return k?`<span class="lg" aria-hidden="true" style="background:${LOGO[k][1]}">${LOGO[k][0]}</span>`:`<span class="lg" aria-hidden="true" style="background:#7a736a">${esc(String(a.name||'?').trim().slice(0,3).toUpperCase())}</span>`}
 const FX=['USD','EUR','SAR','AED','GBP','KWD'];
 let onboarded=false;
 function onboard(force){if(!force&&(onboarded||S.profile.setup))return;onboarded=true;const pick=new Map();let gold=null,fx=null;
@@ -576,12 +576,12 @@ function holdVal(h){return h.kind==='other'?(+h.qty||0):(+h.qty||0)*unitPrice(h)
 function holdName(h){if(h.kind==='stock')return money(h.qty)+' × '+String(h.unit||'').replace(/\.CA$/,'');return h.kind==='gold'?(h.unit==='pound'?money(h.qty)+' gold pound'+(h.qty==1?'':'s'):money(h.qty)+' g gold '+h.unit+'K'):h.kind==='fx'?money(h.qty)+' '+h.unit:(h.name||'Other')}
 function ownHTML(){const H=(S.profile.hold||[]).filter(h=>h.kind!=='stock');const I=(S.profile.hold||[]).filter(h=>h.kind==='stock');const P=px();const tot=H.reduce((s,h)=>s+holdVal(h),0);
   return `<h2 style="margin-top:22px">What I own</h2>
-  <div class="panel">${H.map(h=>`<button class="row" data-h="${esc(h.id)}"><span>${esc(holdName(h))}</span><span class="a">${money(holdVal(h))}</span><span class="m">${h.kind==='other'?'Your value':esc((h.price?'Your price ':'Today ')+money(unitPrice(h))+' EGP'+(h.kind==='gold'?(h.unit==='pound'?' each':' a gram'):' each'))}</span></button>`).join('')||'<div class="note" style="padding:12px">Add gold, dollars or anything else you keep.</div>'}</div>
+  <div class="panel">${H.map(h=>`<button class="row" data-h="${esc(h.id)}"><span>${esc(holdName(h))}</span><span class="a">${money(holdVal(h))}</span><span class="m">${h.kind==='other'?'Your value':esc((h.price?'Your price ':'Today ')+money(unitPrice(h))+(h.kind==='gold'?(h.unit==='pound'?' each':' a gram'):' each'))}</span></button>`).join('')||'<div class="note" style="padding:12px">Add gold, dollars or anything else you keep.</div>'}</div>
   <button class="btn alt" id="addHold">Add gold, currency or other</button>
   <h2 style="margin-top:22px">Investments</h2>
   <div class="panel">${I.map(h=>{const q=S.stk[h.unit];return `<button class="row" data-h="${esc(h.id)}"><span>${esc(holdName(h))}</span><span class="a">${money(holdVal(h))}</span><span class="m">${h.price?esc('Your price '+money(h.price)+' EGP each'):q?esc('Today '+money(q.price)+' '+(q.cur||'EGP')+' each'):'No price yet'}${q&&q.name?' · '+esc(q.name):''}</span></button>`}).join('')||'<div class="note" style="padding:12px">Add the stocks you hold. Prices update by themselves.</div>'}</div>
   <button class="btn alt" id="addStk">Add stocks</button>
-  <p class="note">Prices on ${esc(P.date)}: 21K ${money(P.gold['21'])} · USD ${money(P.fx.USD)} EGP. Tap an item to set your own price.</p>`}
+  <p class="note">Prices on ${esc(P.date)}: 21K ${money(P.gold['21'])} · USD ${money(P.fx.USD)}. Tap an item to set your own price.</p>`}
 function editHold(id,k0){const h=id?{...(S.profile.hold||[]).find(x=>x.id===id)}:k0==='stock'?{id:uid(),kind:'stock',qty:'',unit:'',mkt:'EGX'}:{id:uid(),kind:'gold',qty:'',unit:'21'};
   openSheet(el=>{const draw=()=>{el.innerHTML=`<h2>${id?'Edit':'Add'}</h2>
    <div class="chips">${[['gold','Gold'],['fx','Currency'],['stock','Stocks'],['other','Other']].map(([k,n])=>`<button data-k="${k}" aria-pressed="${h.kind===k}">${n}</button>`).join('')}</div>
