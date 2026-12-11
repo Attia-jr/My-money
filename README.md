@@ -1,6 +1,6 @@
-# My money
+# Manny
 
-A personal expense tracker for iPhone, installed from Safari as a home-screen app.
+Manny: a personal expense tracker for iPhone, installed from Safari as a home-screen app.
 Data lives in Supabase (email + password sign-in, each person sees only their own data).
 Bank SMS are added in the background by an iOS Shortcuts automation that calls the `add_sms` function.
 

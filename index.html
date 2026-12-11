@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>My money</title>
+<title>Manny</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="My money">
+<meta name="apple-mobile-web-app-title" content="Manny">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#e7e4df" media="(prefers-color-scheme: light)">
@@ -112,11 +112,13 @@ body.hide .big,body.hide .acc b,body.hide .row .a,body.hide .trio b,body.hide .b
 .switch input{appearance:none;-webkit-appearance:none;flex:none;width:50px;height:30px;border-radius:15px;background:var(--line);position:relative;margin:0;border:0;padding:0;cursor:pointer;transition:background .2s}.switch input::after{content:'';position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0004;transition:left .2s}.switch input:checked{background:#2f8f4e}.switch input:checked::after{left:23px}
 .sx{position:sticky;top:0;float:right;margin:-4px -4px 0 8px;width:40px;height:40px;border-radius:50%;background:var(--panel);border:1px solid var(--line);font-size:24px;line-height:1;z-index:3;display:grid;place-items:center;color:var(--ink)}
 input[type=date]{-webkit-appearance:none;appearance:none;min-width:0;width:100%;max-width:100%;display:block}
+@font-face{font-family:MannyLogo;src:url(fonts/manny.woff2) format('woff2');font-display:block}
+.wm{font-family:MannyLogo,Georgia,serif;font-weight:400;letter-spacing:-.5px}.wm i{font-style:normal;color:var(--red,#c2412b)}
 </style>
 </head>
 <body>
 <div class="wrap" id="app">
-  <div class="top"><h1>My money</h1><span class="hdr"><span class="status" id="status">Loading…</span><button class="ib eye" id="eye" aria-label="Hide amounts" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></span></div>
+  <div class="top"><h1 class="wm" style="font-size:26px">manny<i>.</i></h1><span class="hdr"><span class="status" id="status">Loading…</span><button class="ib eye" id="eye" aria-label="Hide amounts" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></span></div>
   <section id="v-home"></section>
   <section id="v-add" hidden></section>
   <section id="v-sms" hidden></section>
@@ -472,7 +474,7 @@ function renderSetup(){
   $('#newTok').onclick=async()=>{if(!me)return;const r=await sb.rpc('new_sms_token');if(r.error){fail(r.error);return}S.token=r.data;renderSetup();toast('New token. Update your automations.')};
   $('#bkC').onclick=()=>navigator.clipboard.writeText(JSON.stringify({v:1,profile:S.profile,tx:[...S.tx.values()]})).then(()=>toast('Backup copied. Keep it in Notes.'),()=>toast('Copy was blocked'));
   $('#bkP').onclick=()=>restoreSheet();
-  $('#out').onclick=()=>confirmSheet('Sign out of My money on this device?','Sign out',async()=>{await sb.auth.signOut();localStorage.removeItem(CK);localStorage.removeItem('mymoney-lock');location.reload()});
+  $('#out').onclick=()=>confirmSheet('Sign out of Manny on this device?','Sign out',async()=>{await sb.auth.signOut();localStorage.removeItem(CK);localStorage.removeItem('mymoney-lock');location.reload()});
   $('#lk').onchange=async e=>{if(e.target.checked){if(!await enableLock())e.target.checked=false}else{localStorage.removeItem('mymoney-lock');toast('Face ID lock is off')}};
   $('#hd').onchange=e=>setHide(e.target.checked);
   $('#chpw').onclick=newPassword;
@@ -574,12 +576,12 @@ const ub64=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')+'==='.s
 function lockId(){try{return localStorage.getItem('mymoney-lock')||''}catch(e){return ''}}
 const rnd=n=>crypto.getRandomValues(new Uint8Array(n));
 async function enableLock(){if(!window.PublicKeyCredential){toast('Face ID lock is not available on this device');return false}
-  try{const c=await navigator.credentials.create({publicKey:{challenge:rnd(32),rp:{name:'My money'},user:{id:rnd(16),name:(me&&me.email)||'me',displayName:'My money'},
+  try{const c=await navigator.credentials.create({publicKey:{challenge:rnd(32),rp:{name:'Manny'},user:{id:rnd(16),name:(me&&me.email)||'me',displayName:'Manny'},
     pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'discouraged'},timeout:60000,attestation:'none'}});
     localStorage.setItem('mymoney-lock',b64u(c.rawId));toast('Face ID lock is on');return true}catch(e){toast('Face ID lock was not turned on');return false}}
 let hiddenAt=0,locked=false;
 function showLock(){if(!lockId()||locked)return;locked=true;let L=document.createElement('div');L.className='lock';L.id='lockScr';
-  L.innerHTML=`<h1>My money</h1><p class="note">Locked</p><button class="btn" id="unl">Unlock with Face ID</button><button class="linkbtn" id="unlPw">Use my password instead</button>`;document.body.append(L);
+  L.innerHTML=`<h1 class="wm" style="font-size:52px">manny<i>.</i></h1><p class="note">Locked</p><button class="btn" id="unl">Unlock with Face ID</button><button class="linkbtn" id="unlPw">Use my password instead</button>`;document.body.append(L);
   $('#unl').onclick=unlock;$('#unlPw').onclick=async()=>{localStorage.removeItem('mymoney-lock');if(sb)await sb.auth.signOut();localStorage.removeItem(CK);location.reload()}}
 async function unlock(){try{await navigator.credentials.get({publicKey:{challenge:rnd(32),allowCredentials:[{type:'public-key',id:ub64(lockId())}],userVerification:'required',timeout:60000}});
   locked=false;const L=$('#lockScr');if(L)L.remove()}catch(e){toast('Not unlocked. Try again.')}}
@@ -587,7 +589,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 showLock();
 /* ---------- account + online storage ---------- */
 function confirmSheet(q,yes,fn){openSheet(el=>{el.innerHTML=`<h2 style="margin-top:4px">${esc(q)}</h2><button class="btn red" id="cf-y">${esc(yes)}</button><button class="btn alt" id="cf-n">Cancel</button>`;$('#cf-y').onclick=()=>{closeSheet();fn()};$('#cf-n').onclick=closeSheet})}
-function restoreSheet(){openSheet(el=>{el.innerHTML=`<h2 style="margin-top:4px">Restore from backup</h2><p class="note">Paste a backup you copied from this app or from the old My money page. Entries with the same id are replaced, your accounts and categories are taken from the backup.</p>
+function restoreSheet(){openSheet(el=>{el.innerHTML=`<h2 style="margin-top:4px">Restore from backup</h2><p class="note">Paste a backup you copied from this app or from the old page. Entries with the same id are replaced, your accounts and categories are taken from the backup.</p>
   <textarea id="bk" rows="6" placeholder="Paste here"></textarea><button class="btn" id="bk-s">Restore</button><button class="btn alt" id="bk-x">Cancel</button>`;
   $('#bk-x').onclick=closeSheet;
   $('#bk-s').onclick=async()=>{let j;try{j=JSON.parse($('#bk').value.trim())}catch(e){toast('That is not a backup');return}if(!j||!j.profile){toast('That is not a backup');return}
@@ -605,7 +607,7 @@ function newPassword(){openSheet(el=>{el.innerHTML=`<h2 style="margin-top:4px">S
   $('#np-s').onclick=async()=>{const v=$('#np').value;if(v.length<8){$('#np-m').textContent='Use at least 8 characters.';return}const r=await sb.auth.updateUser({password:v});if(r.error){$('#np-m').textContent=r.error.message;return}
     history.replaceState(null,'',location.pathname+'#home');closeSheet();toast('Password changed')}})}
 function loginScreen(msg){const W=$('.wrap');W.style.display='none';$('#nav').style.display='none';let L=$('#login');if(!L){L=document.createElement('div');L.id='login';L.className='login';document.body.prepend(L)}
-  L.innerHTML=`<h1>My money</h1><p class="note">Sign in to keep your money in one place on all your devices. Each person who signs in sees only their own data.</p>
+  L.innerHTML=`<h1 class="wm" style="font-size:52px">manny<i>.</i></h1><p class="note">Sign in to keep your money in one place on all your devices. Each person who signs in sees only their own data.</p>
   <label for="l-e">Email</label><input id="l-e" type="email" autocomplete="username" inputmode="email">
   <label for="l-p">Password</label><div class="pw"><input id="l-p" type="password" autocomplete="current-password"><button type="button" id="l-sh">Show</button></div>
   <p class="err" id="l-m">${esc(msg||'')}</p>
