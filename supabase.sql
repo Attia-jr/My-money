@@ -1,0 +1,60 @@
+-- My money: run this once in Supabase > SQL Editor > New query > Run
+create extension if not exists pgcrypto;
+
+create table if not exists public.profiles (
+  user_id uuid primary key references auth.users(id) on delete cascade default auth.uid(),
+  data jsonb not null default '{}'::jsonb,
+  sms_token text not null unique default encode(gen_random_bytes(18), 'hex'),
+  updated_at timestamptz not null default now()
+);
+create table if not exists public.tx (
+  user_id uuid not null references auth.users(id) on delete cascade default auth.uid(),
+  id text not null,
+  data jsonb not null,
+  primary key (user_id, id)
+);
+create table if not exists public.inbox (
+  id bigserial primary key,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  body text not null,
+  created_at timestamptz not null default now()
+);
+
+alter table public.profiles enable row level security;
+alter table public.tx enable row level security;
+alter table public.inbox enable row level security;
+
+drop policy if exists "own profile" on public.profiles;
+create policy "own profile" on public.profiles for all to authenticated
+  using (user_id = auth.uid()) with check (user_id = auth.uid());
+drop policy if exists "own tx" on public.tx;
+create policy "own tx" on public.tx for all to authenticated
+  using (user_id = auth.uid()) with check (user_id = auth.uid());
+drop policy if exists "own inbox" on public.inbox;
+create policy "own inbox" on public.inbox for select to authenticated using (user_id = auth.uid());
+drop policy if exists "own inbox delete" on public.inbox;
+create policy "own inbox delete" on public.inbox for delete to authenticated using (user_id = auth.uid());
+
+-- the iPhone automation calls this with the personal token; it can only add a message
+create or replace function public.add_sms(token text, body text)
+returns text language plpgsql security definer set search_path = public, extensions as $$
+declare uid uuid;
+begin
+  select user_id into uid from profiles where sms_token = token;
+  if uid is null then return 'unknown token'; end if;
+  if body is null or length(body) < 5 then return 'empty'; end if;
+  insert into inbox(user_id, body) values (uid, left(body, 2000));
+  return 'saved';
+end $$;
+revoke all on function public.add_sms(text, text) from public;
+grant execute on function public.add_sms(text, text) to anon, authenticated;
+
+create or replace function public.new_sms_token()
+returns text language plpgsql security definer set search_path = public, extensions as $$
+declare t text := encode(gen_random_bytes(18), 'hex');
+begin
+  update profiles set sms_token = t where user_id = auth.uid();
+  return t;
+end $$;
+revoke all on function public.new_sms_token() from public, anon;
+grant execute on function public.new_sms_token() to authenticated;
