@@ -509,13 +509,14 @@ function shift(d){let [y,m]=S.month.split('-').map(Number);m+=d;if(m<1){m=12;y--
 function renderAdd(el,t){
   const isNew=!t||!!t._new;if(t&&t._new){t={...t};delete t._new}t=t?{...t}:{id:uid(),date:today(),amt:'',kind:'exp',acc:(S.profile.accounts[0]||{}).id,to:'',cat:'',merchant:'',note:'',src:'manual'};
   const draw=()=>{
+    {const A=S.profile.accounts,ca=A.find(x=>x.id===t.acc);const okF=x=>t.kind==='trf'?['cash','bank','wallet'].includes(x.type):t.kind==='inc'?x.type!=='card'&&x.type!=='loan':true;if(isNew&&(!ca||!okF(ca))){const f=A.find(okF);if(f)t.acc=f.id}if(t.kind==='trf'&&t.to===t.acc)t.to=(A.find(x=>x.id!==t.acc&&(x.type==='card'||x.type==='loan'))||A.find(x=>x.id!==t.acc)||{}).id||''}
     const cs=S.profile.cats.filter(c=>c.kind===(t.kind==='inc'?'inc':'exp'));
-    const opts=sel=>S.profile.accounts.map(a=>`<option value="${esc(a.id)}"${a.id===sel?' selected':''}>${esc(a.name)}</option>`).join('');
+    const opts=(sel,ok=()=>true)=>S.profile.accounts.filter(a=>a.id===sel||ok(a)).map(a=>`<option value="${esc(a.id)}"${a.id===sel?' selected':''}>${esc(a.name)}</option>`).join('');
     el.innerHTML=`<h2 style="margin-top:8px">${isNew?'New entry':'Edit entry'}</h2>
     <div class="seg" role="group">${[['exp','Expense'],['inc','Income'],['trf','Transfer']].map(([k,n])=>`<button data-k="${k}" aria-pressed="${t.kind===k}">${n}</button>`).join('')}</div>
     <label for="f-amt">Amount (EGP)</label><input id="f-amt" class="amt" inputmode="decimal" placeholder="0" value="${esc(t.amt)}">
-    <div class="two"><div><label for="f-acc">${t.kind==='trf'?'From':'Account'}</label><select id="f-acc">${opts(t.acc)}</select></div>
-    ${t.kind==='trf'?`<div><label for="f-to">To</label><select id="f-to">${opts(t.to)}</select></div>`:`<div><label for="f-date">Date</label><input id="f-date" type="date" value="${esc(t.date)}"></div>`}</div>
+    <div class="two"><div><label for="f-acc">${t.kind==='trf'?'From':'Account'}</label><select id="f-acc">${opts(t.acc,t.kind==='trf'?a=>['cash','bank','wallet'].includes(a.type):t.kind==='inc'?a=>a.type!=='card'&&a.type!=='loan':undefined)}</select></div>
+    ${t.kind==='trf'?`<div><label for="f-to">To</label><select id="f-to">${opts(t.to,a=>a.id!==t.acc)}</select></div>`:`<div><label for="f-date">Date</label><input id="f-date" type="date" value="${esc(t.date)}"></div>`}</div>
     ${t.kind==='trf'?`<label for="f-date">Date</label><input id="f-date" type="date" value="${esc(t.date)}">`:`<label>Category</label><div class="chips">${cs.map(c=>`<button data-c="${esc(c.id)}" aria-pressed="${t.cat===c.id}">${esc(c.name)}</button>`).join('')}</div>
     <label for="f-mer">${t.kind==='inc'?'From':'Where / merchant'}</label><input id="f-mer" value="${esc(t.merchant)}" placeholder="${t.kind==='inc'?'Employer, person…':'Carrefour, Uber, Talabat…'}">`}
     <label for="f-note">Note</label><input id="f-note" value="${esc(t.note)}" placeholder="Optional">
