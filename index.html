@@ -641,7 +641,7 @@ async function sync(){if(!me||syncing)return;syncing=true;status('Syncing…');t
   me=session.user;render();livePrices();
   try{status('Syncing…');const fresh=await pull();S.ready=true;render();if(!importPending()&&fresh&&!S.profile.setup)onboard();
     if(inbox.length){const L=inbox.splice(0);saveMany(L)}await drainInbox();status('Synced')}
-  catch(e){console.error(e);S.ready=true;status('Offline');render()}
+  catch(e){console.error(e);S.ready=true;status('Not synced');render();toast('Could not reach your saved data: '+((e&&e.message)||e))}
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')sync()});
   if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 })();
