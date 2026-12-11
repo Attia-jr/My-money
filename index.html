@@ -500,21 +500,22 @@ function quickParse(raw){let t=normDigits(String(raw||'')).trim();if(!t)return n
   if(!a&&/فودافون|vodafone|محفظ|wallet|انستا|instapay/i.test(t))a=A.find(x=>x.type==='wallet');
   if(!a)a=A.filter(x=>x.type!=='loan').find(x=>{const ws=[x.name,...(x.keys||'').split(/[,،]/)].map(w=>w.trim().toLowerCase()).filter(w=>w.length>1&&!/^\d+$/.test(w));return ws.some(w=>low.includes(w))});
   if(!a&&/كارت|فيزا|visa|card|كريديت|credit/i.test(t))a=A.find(x=>x.type==='card');
-  let rest=t.replace(/(\d[\d,]*(?:\.\d+)?)\s*(ألف|الف|k\b)?/i,' ').replace(/صرفت|دفعت|اشتريت|جبت|قبضت|استلمت|جالي|جاتلي|spent|paid|bought|received|got/gi,' ').replace(/جنيه|جنية|ج\.م|جم\b|egp|le\b|pounds?/gi,' ').replace(/كاش|نقدي|نقدا|cash|بالكارت|بالفيزا|بفيزا|بكارت|كارت|فيزا|visa|card/gi,' ');
+  let rest=t.replace(/(\d[\d,]*(?:\.\d+)?)\s*(ألف|الف|k\b)?/i,' ').replace(/صرفت|دفعت|اشتريت|جبت|قبضت|استلمت|جالي|جاتلي|spent|paid|bought|received|got/gi,' ').replace(/جنيهات|جنيه|جنية|جنيهًا|ج\.م|(?:^|\s)(?:ج|جم)(?=\s|$)|egp|\ble\b|pounds?/gi,' ').replace(/[.,!?؟،؛:;"'()\-]+/g,' ').replace(/(?:^|\s)(?:النهارده|انهارده|النهاردة|امبارح|إمبارح|الصبح|بالليل|دلوقتي|يا معلم|يا عم|يا باشا|بس|حوالي|تقريبا|تقريبًا|today|yesterday|now)(?=\s|$)/gi,' ').replace(/كاش|نقدي|نقدا|cash|بالكارت|بالفيزا|بفيزا|بكارت|كارت|فيزا|visa|card/gi,' ');
   for(const w in QN)rest=rest.replace(new RegExp('(?:^|\\s)'+w+'(?=\\s|$)','g'),' ');
   if(a)for(const w of [a.name,...(a.keys||'').split(/[,،]/)].map(w=>w.trim()).filter(w=>w.length>1))rest=rest.split(w).join(' ');
   rest=rest.replace(/^\s*(?:من|في|على|علي|عشان|ع|for|on|at|in|from)\s+/i,'').replace(/\s+(?:من|في|على|علي|ب)\s*$/,'').replace(/\s+/g,' ').trim();
   rest=rest.replace(/^(?:على|علي|في|ل|for|on|at)\s+/i,'').replace(/^ال(?=سوبر)/,'').trim();
+  if(rest.replace(/[^\p{L}]/gu,'').length<2)rest='';
   return {amt,kind,acc:a?a.id:'',text:rest}}
-function quickCat(text,kind){if(kind==='inc')return /مرتب|راتب|salary/i.test(text)?'salary':'oinc';const l=text.toLowerCase();for(const k in S.profile.merch)if(l&&l.includes(k))return S.profile.merch[k];
+function quickCat(text,kind){if(kind==='inc')return /مرتب|راتب|salary/i.test(text)?'salary':'oinc';const l=text.toLowerCase();for(const k in S.profile.merch)if(l&&k.length>=3&&l.includes(k))return S.profile.merch[k];
   for(const [c,re] of QW)if(re.test(text))return c;const hit=KW.find(([,re])=>re.test(text));return hit?hit[0]:''}
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let REC=null;
 function qaListen(){if(!SR)return;const mic=QA.querySelector('#qaMic');if(REC){try{REC.stop()}catch(e){}return}
-  const r=new SR();REC=r;r.lang='ar-EG';r.interimResults=true;r.maxAlternatives=1;r.continuous=false;let fin='';
+  const r=new SR();REC=r;r.lang='ar-EG';r.interimResults=true;r.maxAlternatives=1;r.continuous=true;let fin='',sil=null,heard=false;const arm=ms=>{clearTimeout(sil);sil=setTimeout(()=>{try{r.stop()}catch(e){}},ms)};arm(7000);
   mic.classList.add('on');const inp=QA.querySelector('#qaT');
-  r.onresult=e=>{let txt='';for(const x of e.results)txt+=x[0].transcript;inp.value=txt;if(e.results[e.results.length-1].isFinal)fin=txt};
+  r.onresult=e=>{let txt='',f='';for(const x of e.results){txt+=x[0].transcript+' ';if(x.isFinal)f+=x[0].transcript+' '}inp.value=txt.trim();fin=f.trim()||fin;heard=true;arm(1600)};
   r.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed')toast('Allow the microphone for this site, then try again')};
-  r.onend=()=>{REC=null;mic.classList.remove('on');const v=(fin||inp.value).trim();if(v)qaSay(v)};
+  r.onend=()=>{clearTimeout(sil);REC=null;mic.classList.remove('on');const v=(inp.value||fin).trim();if(v){inp.value='';qaSay(v)}else if(!heard)toast('Didn’t catch that. Tap the mic and talk again')};
   try{r.start()}catch(e){REC=null;mic.classList.remove('on')}}
 let QD=null;const QA=document.createElement('div');QA.className='qa';
 function qaDraw(){const c=QD;QA.innerHTML=`<form class="qa-in" id="qaF" autocomplete="off">${SR?'<button type="button" class="qa-mic" id="qaMic" aria-label="Speak"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>':''}<input id="qaT" enterkeyhint="send" placeholder="${c?(c.need==='amt'?'How much?':c.need==='acc'?'Cash, CIB, card…':'Supermarket, food, fuel…'):'Spent 200 cash on supermarket'}"><button aria-label="Send" type="submit"><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></form>
