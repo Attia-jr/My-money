@@ -124,6 +124,8 @@ input[type=date]{-webkit-appearance:none;appearance:none;min-width:0;width:100%;
 .swdel{position:absolute;top:0;bottom:0;right:0;width:96px;background:var(--red);color:#fff;font-weight:700;border-radius:10px}.swdel.l{right:auto;left:0}
 .trio .in{color:var(--green)}.trio .out{color:var(--red)}
 .lg{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 4px;border-radius:7px;color:#fff;font:800 9.5px/1 system-ui,-apple-system,sans-serif;letter-spacing:.2px;vertical-align:middle;margin-inline-end:8px;flex:none;direction:ltr}.lg{position:relative;overflow:hidden}.lg img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#fff;opacity:0}.lg.ok img{opacity:1}.lg.ok{border:1px solid var(--line)}.acc .lg{display:grid;width:max-content;min-width:30px;height:30px;font-size:10.5px;margin-bottom:8px}
+h2.cx{cursor:pointer;display:flex;justify-content:space-between;align-items:center;user-select:none;-webkit-user-select:none}h2.cx::after{content:'';width:9px;height:9px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:rotate(45deg);margin:0 6px 4px;transition:transform .2s}h2.cx[aria-expanded=false]::after{transform:rotate(-45deg);margin-bottom:0}.cxh{display:none!important}
+[data-det]{cursor:pointer;border-radius:8px;-webkit-tap-highlight-color:transparent}[data-det]:active{opacity:.55}.trio [data-det] b::after{content:' ›';color:var(--mute);font-weight:400;font-size:.8em}
 </style>
 </head>
 <body>
@@ -301,7 +303,39 @@ function go(){let H=location.hash;
   for(const x of views)$('#v-'+x).hidden=x!==v;
   document.querySelectorAll('nav a').forEach(a=>a.toggleAttribute('aria-current',a.dataset.v===v)||a.dataset.v===v&&a.setAttribute('aria-current','page'));
   if(v==='add')renderAdd($('#v-add'),null);if(v==='sms')renderSMS();render();window.scrollTo(0,0)}
-function render(){if(S.view==='home')renderHome();if(S.view==='accounts')renderAccounts();if(S.view==='setup')renderSetup()}
+function render(){if(S.view==='home')renderHome();if(S.view==='accounts')renderAccounts();if(S.view==='setup')renderSetup();const v=$('#v-'+S.view);if(v)applyCx(v)}
+/* collapsible sections: every h2 that is not a page title */
+let CX={};try{CX=JSON.parse(localStorage.getItem('manny-cx')||'{}')||{}}catch(e){}
+function applyCx(root){root.querySelectorAll(':scope > h2').forEach(h=>{if(!h.previousElementSibling||h.previousElementSibling.matches('.top'))return;const key=root.id+':'+(h.dataset.k||(h.dataset.k=h.textContent.trim()));
+  h.classList.add('cx');h.setAttribute('role','button');h.setAttribute('aria-expanded',!CX[key]);let n=h.nextElementSibling;while(n&&n.tagName!=='H2'){n.classList.toggle('cxh',!!CX[key]);n=n.nextElementSibling}
+  h.onclick=()=>{CX[key]=!CX[key];if(!CX[key])delete CX[key];try{localStorage.setItem('manny-cx',JSON.stringify(CX))}catch(e){}applyCx(root)}})}
+document.addEventListener('click',e=>{const d=e.target.closest('[data-det]');if(d&&!e.target.closest('#sheet'))detail(d.dataset.det)});
+function plOf(h){if(!(+h.cost>0)||!(+h.qty>0))return null;const q=S.stk[h.unit];const cur=((q&&q.cur)||'EGP').toUpperCase();const now=h.price?+h.price:(q?q.price:0);if(!(now>0))return null;
+  const rate=h.price||cur==='EGP'?1:(px().fx[cur]||0);if(!rate)return null;return {v:(now-h.cost)*h.qty*rate,pct:(now/h.cost-1)*100,cost:h.cost*h.qty*rate}}
+const plTxt=p=>p?`<b class="${p.v<0?'out':'in'}" style="font-weight:600">${p.v<0?'−':'+'}${money(Math.abs(p.v))} (${p.v<0?'−':'+'}${Math.abs(p.pct).toFixed(1)}%)</b>`:'';
+function stkRow(h){const q=S.stk[h.unit];return `<button class="row" data-h="${esc(h.id)}"><span style="display:flex;align-items:center;min-width:0">${stockLogo(h)}${esc(holdName(h))}</span><span class="a">${money(holdVal(h))}</span><span class="m" style="white-space:normal">${h.price?esc('Your price '+money(h.price)+' EGP each'):q?esc('Today '+money(q.price)+' '+(q.cur||'EGP')+' each'):'No price yet'}${+h.cost>0?' · '+esc('Bought at '+h.cost):''}${q&&q.name?' · '+esc(q.name):''}${plOf(h)?' · '+plTxt(plOf(h)):''}</span></button>`}
+function savRow(h){return `<button class="row" data-h="${esc(h.id)}"><span>${esc(holdName(h))}</span><span class="a">${money(holdVal(h))}</span><span class="m">${h.kind==='other'?'Your value':esc((h.price?'Your price ':'Today ')+money(unitPrice(h))+' EGP'+(h.kind==='gold'?(h.unit==='pound'?' each':' a gram'):' each'))}</span></button>`}
+function homeHold(){const H=S.profile.hold||[];const I=H.filter(h=>h.kind==='stock'),V=H.filter(h=>h.kind!=='stock');
+  const P=I.map(plOf).filter(Boolean),pv=P.reduce((s,p)=>s+p.v,0),pc=P.reduce((s,p)=>s+p.cost,0);
+  return `<h2>Investments</h2>${I.length?`${P.length?`<div class="note" data-det="inv" style="margin:-4px 0 8px">${pv<0?'Loss so far':'Profit so far'} ${plTxt({v:pv,pct:pc?pv/pc*100:0})}</div>`:''}<div class="panel">${I.map(stkRow).join('')}</div>`:'<button class="btn alt" id="hAddStk" style="margin-top:0">Add stocks</button>'}
+  ${V.length?`<h2>Savings (gold, currency)</h2><div class="panel">${V.map(savRow).join('')}</div>`:''}`}
+function detail(k){const list=[...S.tx.values()].filter(t=>t.date&&t.date.startsWith(S.month)).sort((a,b)=>b.date.localeCompare(a.date)||(b.ts||0)-(a.ts||0));
+  const line=(n,v,cls)=>`<div class="row" style="cursor:default"><span>${n}</span><span class="a ${cls||''}">${v}</span></div>`;
+  const accLine=(a,v,sub)=>`<button class="row" data-a2="${esc(a.id)}"><span style="display:flex;align-items:center;min-width:0">${logoOf(a)}${esc(a.name)}</span><span class="a ${v<0?'out':''}">${money(v)}</span>${sub?`<span class="m">${sub}</span>`:''}</button>`;
+  const o=haveOwe();const H=S.profile.hold||[];let T='',B='',sum=null;
+  const inn=list.filter(t=>t.kind==='inc'),exp=list.filter(t=>t.kind==='exp');const si=inn.reduce((s,t)=>s+t.amt,0),se=exp.reduce((s,t)=>s+t.amt,0);
+  if(k==='have'){T='I have';B=S.profile.accounts.filter(a=>nowBal(a)>=0).map(a=>accLine(a,nowBal(a))).join('');sum=o.have}
+  else if(k==='owe'){T='I owe this month';B=S.profile.accounts.filter(a=>nowBal(a)<0).map(a=>{const m=monthDue(a);return accLine(a,nowBal(a),m&&m.d?'Due '+esc(new Date(m.d+'T12:00').toLocaleDateString(LOC,{day:'numeric',month:'short'})):'')}).join('');sum=o.owe}
+  else if(k==='total'){T='Total';B=line('I have',money(o.have),'in')+line('I owe this month','−'+money(o.owe),'out');sum=o.have-o.owe}
+  else if(k==='worth'){T='Everything together';B=S.profile.accounts.map(a=>accLine(a,balance(a))).join('')+line('Savings (gold, currency)',money(savTot()))+line('Investments',money(invTot()));sum=worth()}
+  else if(k==='sav'){T='Savings (gold, currency)';B=H.filter(h=>h.kind!=='stock').map(savRow).join('');sum=savTot()}
+  else if(k==='inv'){T='Investments';const I=H.filter(h=>h.kind==='stock');const P=I.map(plOf).filter(Boolean);B=I.map(stkRow).join('');if(P.length){const v=P.reduce((s,p)=>s+p.v,0),c=P.reduce((s,p)=>s+p.cost,0);B=line(v<0?'Loss so far':'Profit so far',plTxt({v,pct:c?v/c*100:0}))+B}sum=invTot()}
+  else if(k==='inc'){T='Income';B=inn.map(rowHTML).join('');sum=si}
+  else if(k==='spent'){T='Spent this month';const by={};for(const t of exp)by[t.cat]=(by[t.cat]||0)+t.amt;B=Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([c,v])=>line(esc((cat(c)||{}).name||'Other'),money(v)+' · '+Math.round(v/se*100)+'%')).join('')+exp.map(rowHTML).join('');sum=se}
+  else if(k==='net'){T='Net';B=line('Income',money(si),'in')+line('Spent this month','−'+money(se),'out');sum=si-se}
+  else if(k==='entries'){T='Entries';B=list.map(rowHTML).join('');sum=null}
+  openSheet(el=>{el.innerHTML=`<h2 style="margin-top:4px">${T}</h2>${sum!=null?`<div class="big" style="font-size:40px;margin-top:4px;color:var(${sum<0?'--red':'--ink'})">${money(sum)}</div>`:''}<div class="panel" style="margin-top:12px">${B||'<div class="empty">Nothing here.</div>'}</div>`;
+    el.querySelectorAll('[data-a2]').forEach(b=>b.onclick=()=>editAccount(b.dataset.a2));el.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>editHold(b.dataset.h));bindRows('#sheetBody')})}
 let q='';
 function renderHome(){
   const [y,m]=S.month.split('-').map(Number);
@@ -317,17 +351,19 @@ function renderHome(){
   if(rows)rows+='</div>';
   $('#v-home').innerHTML=`
   <div class="top"><div class="mon"><button class="ib" id="pm" aria-label="Previous month">‹</button><b>${new Date(y,m-1,15).toLocaleDateString(LOC,{month:'long',year:'numeric'})}</b><button class="ib" id="nm" aria-label="Next month">›</button></div></div>
-  <div class="stamp"><div class="lbl">Spent this month</div><div class="big">${money(out)}</div>
-   <div class="trio"><div>Income<b class="in">${money(inn)}</b></div><div>Net<b class="${inn-out<0?'out':'in'}">${inn-out<0?'−':''}${money(Math.abs(inn-out))}</b></div><div>Entries<b>${list.length}</b></div></div>
-   <div class="trio" style="margin-top:6px">${(()=>{const o=haveOwe();return `<div>I have<b class="in">${money(o.have)}</b></div><div>I owe this month<b class="${o.owe?'out':''}">${money(o.owe)}</b></div><div>Total<b class="${o.have-o.owe<0?'out':'in'}">${money(o.have-o.owe)}</b></div>`})()}</div><div class="trio" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-top:6px"><div>Savings (gold, currency)<b>${money(savTot())}</b></div><div>Investments<b>${money(invTot())}</b></div></div>
+  <div class="stamp"><div data-det="spent"><div class="lbl">Spent this month</div><div class="big">${money(out)}</div></div>
+   <div class="trio"><div data-det="inc">Income<b class="in">${money(inn)}</b></div><div data-det="net">Net<b class="${inn-out<0?'out':'in'}">${inn-out<0?'−':''}${money(Math.abs(inn-out))}</b></div><div data-det="entries">Entries<b>${list.length}</b></div></div>
+   <div class="trio" style="margin-top:6px">${(()=>{const o=haveOwe();return `<div data-det="have">I have<b class="in">${money(o.have)}</b></div><div data-det="owe">I owe this month<b class="${o.owe?'out':''}">${money(o.owe)}</b></div><div data-det="total">Total<b class="${o.have-o.owe<0?'out':'in'}">${money(o.have-o.owe)}</b></div>`})()}</div><div class="trio" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-top:6px"><div data-det="sav">Savings (gold, currency)<b>${money(savTot())}</b></div><div data-det="inv">Investments<b>${money(invTot())}</b></div></div>
    <div class="bars">${cats.map(([c,v])=>`<button class="bar" data-q="${esc((cat(c)||{}).name||'Other')}"><span>${esc((cat(c)||{}).name||'Other')}</span><span>${money(v)} · ${Math.round(v/out*100)}%</span><i><em style="width:${(v/max*100).toFixed(1)}%"></em></i></button>`).join('')||'<div class="empty">No spending logged this month yet. Tap Add, or paste a bank SMS.</div>'}</div></div>
   <h2>Accounts</h2><div class="accs">${S.profile.accounts.map(a=>{const pl=!!planState(a);const b=pl?balance(a):nowBal(a);return `<button class="acc" data-acc="${esc(a.id)}">${logoOf(a)}<small>${esc(a.name)}</small>${a.type==='card'?`<small>I owe</small><b class="${balance(a)<0?'out':''}">${money(Math.max(0,-balance(a)))}</b>`:`<b class="${b<0&&!pl?'out':''}" style="${pl?'color:var(--mute)':''}">${money(b)}</b>`}${a.type==='card'?cardLine(a):pl?`<small>Not counted · this month ${monthDue(a).due?money(monthDue(a).due)+' due':'paid'}</small>`:''}</button>`}).join('')}</div>
+  ${homeHold()}
   <h2>Entries</h2><input class="search" id="q" type="search" placeholder="Search merchant, category, amount" value="${esc(q)}">
   ${rows||'<div class="empty">Nothing here.</div>'}`;
   $('#pm').onclick=()=>shift(-1);$('#nm').onclick=()=>shift(1);
   const qi=$('#q');qi.oninput=()=>{q=qi.value;const p=qi.selectionStart;renderHome();const n=$('#q');n.focus();n.setSelectionRange(p,p)};
   document.querySelectorAll('#v-home .bar').forEach(b=>b.onclick=()=>{q=b.dataset.q;renderHome()});
   document.querySelectorAll('#v-home .acc').forEach(b=>b.onclick=()=>editAccount(b.dataset.acc));
+  document.querySelectorAll('#v-home [data-h]').forEach(b=>b.onclick=()=>editHold(b.dataset.h));if($('#hAddStk'))$('#hAddStk').onclick=()=>editHold(null,'stock');stockPrices();
   bindRows('#v-home');
 }
 function rowHTML(t){const a=acc(t.acc),c=cat(t.cat);
@@ -429,7 +465,7 @@ function savePending(i,quiet){const p=pending[i];applyAcc(p);const rec={id:p.id,
 function renderAccounts(){
   const total=S.profile.accounts.reduce((s,a)=>s+nowBal(a),0);
   $('#v-accounts').innerHTML=`<h2 style="margin-top:8px">Accounts</h2>
-  <div class="stamp"><div class="lbl">Total</div><div class="big" style="color:var(${total<0?'--red':'--ink'})">${money(total)}</div><div class="trio" style="grid-template-columns:repeat(2,minmax(0,1fr))">${(()=>{const o=haveOwe();return `<div>I have<b class="in">${money(o.have)}</b></div><div>I owe this month<b class="${o.owe?'out':''}">${money(o.owe)}</b></div>`})()}</div><div class="trio"><div>Savings (gold, currency)<b>${money(savTot())}</b></div><div>Investments<b>${money(invTot())}</b></div><div>Everything together<b class="${worth()<0?'out':'in'}">${money(worth())}</b><small style="display:block;font-size:11px">incl. all debts</small></div></div></div>
+  <div class="stamp"><div data-det="total"><div class="lbl">Total</div><div class="big" style="color:var(${total<0?'--red':'--ink'})">${money(total)}</div></div><div class="trio" style="grid-template-columns:repeat(2,minmax(0,1fr))">${(()=>{const o=haveOwe();return `<div data-det="have">I have<b class="in">${money(o.have)}</b></div><div data-det="owe">I owe this month<b class="${o.owe?'out':''}">${money(o.owe)}</b></div>`})()}</div><div class="trio"><div data-det="sav">Savings (gold, currency)<b>${money(savTot())}</b></div><div data-det="inv">Investments<b>${money(invTot())}</b></div><div data-det="worth">Everything together<b class="${worth()<0?'out':'in'}">${money(worth())}</b><small style="display:block;font-size:11px">incl. all debts</small></div></div></div>
   <div class="panel" style="margin-top:14px">${S.profile.accounts.map(a=>`<button class="row" data-a="${esc(a.id)}"><span style="display:flex;align-items:center;min-width:0">${logoOf(a)}${esc(a.name)}</span>${planState(a)?`<span class="a" style="color:var(--mute)">${money(balance(a))}</span>`:`<span class="a ${nowBal(a)<0?'out':''}">${money(nowBal(a))}</span>`}<span class="m">${esc({cash:'Cash',bank:'Bank account',card:'Credit card',wallet:'Wallet / InstaPay',loan:'Installments'}[a.type]||a.type)}${a.type==='card'&&a.limit?' · Limit '+money(a.limit)+' · Left '+money(Math.max(0,a.limit+Math.min(0,balance(a)))):''}${planLine(a)}${a.keys?' · SMS match: '+esc(a.keys):''}</span></button>`).join('')}</div>
   ${instHTML()}
   <button class="btn" id="addAcc">Add account</button>
@@ -591,7 +627,7 @@ function ownHTML(){const H=(S.profile.hold||[]).filter(h=>h.kind!=='stock');cons
   <div class="panel">${H.map(h=>`<button class="row" data-h="${esc(h.id)}"><span>${esc(holdName(h))}</span><span class="a">${money(holdVal(h))}</span><span class="m">${h.kind==='other'?'Your value':esc((h.price?'Your price ':'Today ')+money(unitPrice(h))+(h.kind==='gold'?(h.unit==='pound'?' each':' a gram'):' each'))}</span></button>`).join('')||'<div class="note" style="padding:12px">Add gold, dollars or anything else you keep.</div>'}</div>
   <button class="btn alt" id="addHold">Add gold, currency or other</button>
   <h2 style="margin-top:22px">Investments</h2>
-  <div class="panel">${I.map(h=>{const q=S.stk[h.unit];return `<button class="row" data-h="${esc(h.id)}"><span style="display:flex;align-items:center;min-width:0">${stockLogo(h)}${esc(holdName(h))}</span><span class="a">${money(holdVal(h))}</span><span class="m">${h.price?esc('Your price '+money(h.price)+' EGP each'):q?esc('Today '+money(q.price)+' '+(q.cur||'EGP')+' each'):'No price yet'}${q&&q.name?' · '+esc(q.name):''}</span></button>`}).join('')||'<div class="note" style="padding:12px">Add the stocks you hold. Prices update by themselves.</div>'}</div>
+  <div class="panel">${I.map(stkRow).join('')||'<div class="note" style="padding:12px">Add the stocks you hold. Prices update by themselves.</div>'}</div>
   <button class="btn alt" id="addStk">Add stocks</button>
   <p class="note">Prices on ${esc(P.date)}: 21K ${money(P.gold['21'])} · USD ${money(P.fx.USD)}. Tap an item to set your own price.</p>`}
 function editHold(id,k0){const h=id?{...(S.profile.hold||[]).find(x=>x.id===id)}:k0==='stock'?{id:uid(),kind:'stock',qty:'',unit:'',mkt:'EGX'}:{id:uid(),kind:'gold',qty:'',unit:'21'};
@@ -601,13 +637,14 @@ function editHold(id,k0){const h=id?{...(S.profile.hold||[]).find(x=>x.id===id)}
    <input id="h-q" inputmode="decimal" value="${esc(h.qty)}">
    ${h.kind==='gold'?`<label for="h-u">Karat</label><select id="h-u">${[['24','24K'],['21','21K'],['18','18K'],['pound','Gold pound (8 g 21K)']].map(([v,n])=>`<option value="${v}" ${h.unit===v?'selected':''}>${n}</option>`).join('')}</select>`:''}
    ${h.kind==='fx'?`<label for="h-u">Currency</label><select id="h-u">${FX.map(k=>`<option ${h.unit===k?'selected':''}>${k}</option>`).join('')}</select>`:''}
+   ${h.kind==='stock'?`<label for="h-c">I bought at (price per share${(h.mkt||'EGX')==='US'?', USD':''})</label><input id="h-c" inputmode="decimal" value="${esc(h.cost||'')}" placeholder="e.g. 70.5">`:''}
    ${h.kind!=='other'?`<label for="h-p">Your price in EGP (leave empty to use today’s)</label><input id="h-p" inputmode="decimal" value="${esc(h.price||'')}" placeholder="${money(unitPrice({...h,price:0}))}">`:''}
    <div class="acts">${id?'<button class="btn alt" id="h-d">Delete</button>':''}<button class="btn" id="h-s">Save</button></div>`;
-   const keep=()=>{h.qty=$('#h-q').value;if($('#h-t')){const t=$('#h-t').value.trim().toUpperCase().replace(/[^A-Z0-9.\-]/g,'');h.unit=t?((h.mkt||'EGX')==='EGX'&&!t.includes('.')?t+'.CA':t):''}if($('#h-u'))h.unit=$('#h-u').value;if($('#h-n'))h.name=$('#h-n').value;if($('#h-p'))h.price=$('#h-p').value};
+   const keep=()=>{h.qty=$('#h-q').value;if($('#h-t')){const t=$('#h-t').value.trim().toUpperCase().replace(/[^A-Z0-9.\-]/g,'');h.unit=t?((h.mkt||'EGX')==='EGX'&&!t.includes('.')?t+'.CA':t):''}if($('#h-u'))h.unit=$('#h-u').value;if($('#h-n'))h.name=$('#h-n').value;if($('#h-p'))h.price=$('#h-p').value;if($('#h-c'))h.cost=$('#h-c').value};
    el.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{keep();h.kind=b.dataset.k;h.unit=h.kind==='gold'?'21':h.kind==='fx'?'USD':'';draw()});
    el.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{keep();h.mkt=b.dataset.m;h.unit=String(h.unit||'').replace(/\.CA$/,'');if(h.mkt==='EGX'&&h.unit&&!h.unit.includes('.'))h.unit+='.CA';draw()});
    if($('#h-u'))$('#h-u').onchange=()=>{keep();draw()};
-   $('#h-s').onclick=()=>{keep();const n=x=>parseFloat(normDigits(String(x||'')).replace(/,/g,''))||0;h.qty=n(h.qty);h.price=n(h.price)||0;if(!h.price)delete h.price;if(!h.qty){toast('Enter an amount');return}if(h.kind==='stock'&&!h.unit){toast('Type the ticker');return}
+   $('#h-s').onclick=()=>{keep();const n=x=>parseFloat(normDigits(String(x||'')).replace(/,/g,''))||0;h.qty=n(h.qty);h.price=n(h.price)||0;if(!h.price)delete h.price;h.cost=n(h.cost)||0;if(!h.cost)delete h.cost;if(!h.qty){toast('Enter an amount');return}if(h.kind==='stock'&&!h.unit){toast('Type the ticker');return}
      const L=S.profile.hold=S.profile.hold||[];const i=L.findIndex(x=>x.id===h.id);if(i>=0)L[i]=h;else L.push(h);saveProfile();closeSheet();render();if(h.kind==='stock')stockPrices(true)};
    if($('#h-d'))$('#h-d').onclick=()=>{S.profile.hold=(S.profile.hold||[]).filter(x=>x.id!==h.id);saveProfile();closeSheet();render()}};draw()})}
 
