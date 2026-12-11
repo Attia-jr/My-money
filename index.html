@@ -193,7 +193,7 @@ nav a.plus svg{background:var(--brand);width:40px;height:40px;padding:8px;box-sh
 .demo{position:sticky;top:0;z-index:6;display:flex;align-items:center;justify-content:center;gap:12px;padding:calc(8px + env(safe-area-inset-top)) 16px 8px;background:var(--brand);color:#fff;font-size:13.5px;font-weight:500}.demo button{background:#fff3;color:#fff;border-radius:999px;padding:5px 14px;font-weight:600;min-height:32px}
 
 .qa{margin:4px 0 12px}.qa-in{display:flex;gap:6px;align-items:center;background:var(--panel);border-radius:999px;padding:5px;box-shadow:0 1px 2px #0d0e1a0a,0 6px 20px #3b5bfd12}
-.qa-in input{flex:1;border:0;box-shadow:none!important;background:none;min-height:42px;padding:0 8px;font-size:16px}.qa-in .qa-mic{background:var(--soft);color:var(--ink)}.qa-in .qa-mic.on{background:var(--red);color:#fff;animation:pulse 1s ease-in-out infinite}@keyframes pulse{50%{transform:scale(1.08)}}.qa-in .qa-mic svg{fill:none}
+.qa-in input{flex:1;border:0;box-shadow:none!important;background:none;min-height:42px;padding:0 8px;font-size:16px}.qa-in .qa-mic{background:var(--soft);color:var(--ink)}.qa-in .qa-mic.on{background:var(--red);color:#fff;animation:pulse 1s ease-in-out infinite}@keyframes pulse{50%{transform:scale(1.08)}}.qa-in .qa-mic svg{fill:none}.qa-in .qa-mic.busy{opacity:.5;animation:pulse .6s ease-in-out infinite}
 .qa-in button{width:42px;height:42px;flex:none;border-radius:50%;background:var(--brand);color:#fff;display:grid;place-items:center}
 .qa-in svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .qa-ask{margin-top:10px;background:var(--panel);border-radius:20px;padding:12px 14px;animation:ipop .3s ease both}.qa-b{display:flex;justify-content:space-between;gap:10px;align-items:baseline;margin-bottom:10px}.qa-b b{font-size:17px}
@@ -500,16 +500,37 @@ function quickParse(raw){let t=normDigits(String(raw||'')).trim();if(!t)return n
   if(!a&&/فودافون|vodafone|محفظ|wallet|انستا|instapay/i.test(t))a=A.find(x=>x.type==='wallet');
   if(!a)a=A.filter(x=>x.type!=='loan').find(x=>{const ws=[x.name,...(x.keys||'').split(/[,،]/)].map(w=>w.trim().toLowerCase()).filter(w=>w.length>1&&!/^\d+$/.test(w));return ws.some(w=>low.includes(w))});
   if(!a&&/كارت|فيزا|visa|card|كريديت|credit/i.test(t))a=A.find(x=>x.type==='card');
-  let rest=t.replace(/(\d[\d,]*(?:\.\d+)?)\s*(ألف|الف|k\b)?/i,' ').replace(/صرفت|دفعت|اشتريت|جبت|قبضت|استلمت|جالي|جاتلي|spent|paid|bought|received|got/gi,' ').replace(/جنيهات|جنيه|جنية|جنيهًا|ج\.م|(?:^|\s)(?:ج|جم)(?=\s|$)|egp|\ble\b|pounds?/gi,' ').replace(/[.,!?؟،؛:;"'()\-]+/g,' ').replace(/(?:^|\s)(?:النهارده|انهارده|النهاردة|امبارح|إمبارح|الصبح|بالليل|دلوقتي|يا معلم|يا عم|يا باشا|بس|حوالي|تقريبا|تقريبًا|today|yesterday|now)(?=\s|$)/gi,' ').replace(/كاش|نقدي|نقدا|cash|بالكارت|بالفيزا|بفيزا|بكارت|كارت|فيزا|visa|card/gi,' ');
+  let rest=t.replace(/(\d[\d,]*(?:\.\d+)?)\s*(ألف|الف|k\b)?/i,' ').replace(/صرفت|دفعت|اشتريت|جبت|قبضت|استلمت|جالي|جاتلي|spent|paid|bought|received|got/gi,' ').replace(/جنيهات|جنيه|جنية|جنيهًا|ج\.م|(?:^|\s)(?:ج|جم)(?=\s|$)|egp|\ble\b|pounds?/gi,' ').replace(/[.,!?؟،؛:;"'()\-]+/g,' ').replace(/(?:^|\s)(?:انا|أنا|النهارده|انهارده|النهاردة|امبارح|إمبارح|الصبح|بالليل|دلوقتي|يا معلم|يا عم|يا باشا|بس|حوالي|تقريبا|تقريبًا|today|yesterday|now)(?=\s|$)/gi,' ').replace(/كاش|نقدي|نقدا|cash|بالكارت|بالفيزا|بفيزا|بكارت|كارت|فيزا|visa|card/gi,' ');
   for(const w in QN)rest=rest.replace(new RegExp('(?:^|\\s)'+w+'(?=\\s|$)','g'),' ');
   if(a)for(const w of [a.name,...(a.keys||'').split(/[,،]/)].map(w=>w.trim()).filter(w=>w.length>1))rest=rest.split(w).join(' ');
-  rest=rest.replace(/^\s*(?:من|في|على|علي|عشان|ع|for|on|at|in|from)\s+/i,'').replace(/\s+(?:من|في|على|علي|ب)\s*$/,'').replace(/\s+/g,' ').trim();
-  rest=rest.replace(/^(?:على|علي|في|ل|for|on|at)\s+/i,'').replace(/^ال(?=سوبر)/,'').trim();
+  rest=rest.replace(/^\s*(?:من|في|فى|على|علي|عشان|ع|for|on|at|in|from)\s+/i,'').replace(/\s+(?:من|في|على|علي|ب)\s*$/,'').replace(/\s+/g,' ').trim();
+  rest=rest.replace(/^(?:على|علي|في|فى|ل|for|on|at)\s+/i,'').replace(/^ال(?=سوبر)/,'').trim();
   if(rest.replace(/[^\p{L}]/gu,'').length<2)rest='';
   return {amt,kind,acc:a?a.id:'',text:rest}}
 function quickCat(text,kind){if(kind==='inc')return /مرتب|راتب|salary/i.test(text)?'salary':'oinc';const l=text.toLowerCase();for(const k in S.profile.merch)if(l&&k.length>=3&&l.includes(k))return S.profile.merch[k];
   for(const [c,re] of QW)if(re.test(text))return c;const hit=KW.find(([,re])=>re.test(text));return hit?hit[0]:''}
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let REC=null;
+let MR=null,STT_OFF=false;
+const setMic=st=>{const m=QA.querySelector('#qaMic'),i=QA.querySelector('#qaT');if(m){m.classList.toggle('on',st==='on');m.classList.toggle('busy',st==='busy')}if(i)i.placeholder=st==='on'?'Listening… tap the mic when you finish':st==='busy'?'Writing it down…':i.dataset.ph||i.placeholder};
+const blobB64=b=>new Promise((ok,no)=>{const f=new FileReader();f.onload=()=>ok(String(f.result).split(',')[1]||'');f.onerror=no;f.readAsDataURL(b)});
+function qaMicTap(){if(me&&sb&&!STT_OFF&&navigator.mediaDevices&&window.MediaRecorder)qaRecord();else qaListen()}
+async function qaRecord(){if(MR){if(MR.state!=='inactive')MR.stop();return}
+  let stream;try{stream=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){toast('Allow the microphone for this site, then try again');return}
+  const type=['audio/mp4','audio/webm;codecs=opus','audio/webm','audio/ogg'].find(t=>MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t))||'';
+  let mr;try{mr=new MediaRecorder(stream,type?{mimeType:type}:undefined)}catch(e){stream.getTracks().forEach(t=>t.stop());STT_OFF=true;return qaListen()}
+  MR=mr;const chunks=[];mr.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
+  let ac=null,iv=null;try{const AC=window.AudioContext||window.webkitAudioContext;ac=new AC();if(ac.resume)ac.resume();const an=ac.createAnalyser();an.fftSize=1024;ac.createMediaStreamSource(stream).connect(an);const buf=new Uint8Array(an.fftSize);let spoke=false,quiet=0;const t0=Date.now();
+    iv=setInterval(()=>{an.getByteTimeDomainData(buf);let q=0;for(const v of buf){const d=(v-128)/128;q+=d*d}const rms=Math.sqrt(q/buf.length);if(rms>0.035){spoke=true;quiet=0}else if(spoke)quiet+=100;
+      const el=Date.now()-t0;if((spoke&&quiet>=1600)||el>15000||(!spoke&&el>7000)){if(mr.state!=='inactive')mr.stop()}},100)}catch(e){}
+  mr.onstop=async()=>{clearInterval(iv);try{ac&&ac.close()}catch(e){}stream.getTracks().forEach(t=>t.stop());MR=null;
+    const blob=new Blob(chunks,{type:(mr.mimeType||type||'audio/mp4').split(';')[0]});if(blob.size<1200){setMic('');toast('Didn’t catch that. Tap the mic and talk again');return}
+    setMic('busy');try{const b64=await blobB64(blob);const {data:{session}}=await sb.auth.getSession();const C=window.MM_CONFIG||{};
+      const r=await fetch('api/stt',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+(session&&session.access_token||''),apikey:C.key||''},body:JSON.stringify({audio:b64,type:blob.type})});
+      const j=await r.json().catch(()=>({}));setMic('');
+      if(r.status===503||r.status===404){STT_OFF=true;toast('Voice service is not set up yet. Using the phone’s own voice typing');return}
+      const txt=String(j.text||'').trim();if(!r.ok||!txt){toast('Didn’t catch that. Tap the mic and talk again');return}
+      qaSay(txt)}catch(e){setMic('');toast('No internet. Try again')}};
+  mr.start(250);setMic('on')}
 let LIS=false;
 function qaListen(){if(!SR)return;const mic=QA.querySelector('#qaMic');
   if(REC&&LIS){const old=REC;try{old.stop()}catch(e){}setTimeout(()=>{if(REC===old){try{old.abort()}catch(e){}REC=null;LIS=false;QA.querySelector('#qaMic')&&QA.querySelector('#qaMic').classList.remove('on')}},1200);return}
@@ -524,7 +545,7 @@ let QD=null;const QA=document.createElement('div');QA.className='qa';
 function qaDraw(){const c=QD;QA.innerHTML=`<form class="qa-in" id="qaF" autocomplete="off">${SR?'<button type="button" class="qa-mic" id="qaMic" aria-label="Speak"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>':''}<input id="qaT" enterkeyhint="send" placeholder="${c?(c.need==='amt'?'How much?':c.need==='acc'?'Cash, CIB, card…':'Supermarket, food, fuel…'):'Spent 200 cash on supermarket'}"><button aria-label="Send" type="submit"><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></form>
   ${c?`<div class="qa-ask"><div class="qa-b"><b>${c.need==='amt'?'How much?':c.need==='acc'?'Paid from which account?':c.kind==='inc'?'From where?':'On what?'}</b><span class="note"><bdi dir="ltr">${c.amt?(c.kind==='inc'?'+':'−')+money(c.amt):''}</bdi>${c.acc?' · '+esc((acc(c.acc)||{}).name||''):''}${c.text?' · '+esc(c.text):''}</span></div>
   <div class="chips">${c.need==='acc'?S.profile.accounts.filter(x=>x.type!=='loan').map(x=>`<button type="button" data-qa="${esc(x.id)}">${esc(x.name)}</button>`).join(''):(c.need==='cat'||c.need==='what')?S.profile.cats.filter(x=>x.kind===(c.kind==='inc'?'inc':'exp')).map(x=>`<button type="button" data-qc="${esc(x.id)}">${esc(x.name)}</button>`).join(''):''}<button type="button" class="qa-x" data-qx>Cancel</button></div></div>`:''}`;
-  const mic=QA.querySelector('#qaMic');if(mic)mic.onclick=qaListen;
+  const mic=QA.querySelector('#qaMic');if(mic)mic.onclick=qaMicTap;{const i=QA.querySelector('#qaT');if(i)i.dataset.ph=i.placeholder}
   QA.querySelector('#qaF').onsubmit=e=>{e.preventDefault();qaSay(QA.querySelector('#qaT').value)};
   QA.querySelectorAll('[data-qa]').forEach(b=>b.onclick=()=>{QD.acc=b.dataset.qa;qaNext()});
   QA.querySelectorAll('[data-qc]').forEach(b=>b.onclick=()=>{QD.cat=b.dataset.qc;qaNext()});
@@ -968,7 +989,17 @@ async function pull(){
 async function drainInbox(){const r=await sb.from('inbox').select('id,body').eq('user_id',me.id).order('id');if(r.error||!r.data||!r.data.length)return;
   const ids=r.data.map(x=>x.id);const txts=r.data.map(x=>x.body).filter(Boolean);
   const d=await sb.from('inbox').delete().in('id',ids);if(d.error)return;
-  if(txts.length)saveMany(txts)}
+  const V=txts.filter(x=>/^MANNY\|/.test(x)),B=txts.filter(x=>!/^MANNY\|/.test(x));
+  if(V.length)voiceSave(V);if(B.length)saveMany(B)}
+// Entries said to Siri arrive as "MANNY|yyyy-mm-dd|sentence". Same rules as quick add: cash by default,
+// category from words or what you taught it, else Other (tap the entry to change it).
+function voiceSave(L){let n=0,last=null;
+  for(const b of L){const [,d,...r]=b.split('|');const p=quickParse(r.join('|'));if(!p||!p.amt)continue;
+    const A=S.profile.accounts;let a=p.acc;if(!a){const c=A.find(x=>x.type==='cash')||A.find(x=>x.type==='bank')||A[0];a=c?c.id:''}
+    const rec={id:uid(),date:/^\d{4}-\d\d-\d\d$/.test(d)?d:today(),amt:p.amt,kind:p.kind,acc:a,to:'',cat:quickCat(p.text,p.kind)||(p.kind==='inc'?'oinc':'other'),merchant:p.text.slice(0,40),note:'',src:'siri',ts:Date.now()};
+    putTx(rec);learn(rec);n++;last=rec}
+  if(!n)return;render();
+  toast(n===1?`From Siri: ${last.kind==='inc'?'+':'−'}${money(last.amt)} · ${(cat(last.cat)||{}).name||''} · ${(acc(last.acc)||{}).name||''}`:`From Siri: ${n} entries added`,n===1?()=>{delTx(last.id);render()}:null)}
 let syncing=false;
 async function sync(){if(!me||syncing)return;syncing=true;status('Syncing…');try{await pull();render();await drainInbox();status('Synced')}catch(e){console.error(e);status('Offline')}finally{syncing=false}}
 async function loadDemo(){
@@ -987,7 +1018,7 @@ async function loadDemo(){
   sb.auth.onAuthStateChange(ev=>{if(ev==='PASSWORD_RECOVERY')setTimeout(newPassword,300)});
   const {data:{session}}=await sb.auth.getSession();
   if(!session){$('.wrap').style.display='none';$('#nav').style.display='none';intro();return}
-  me=session.user;render();livePrices();
+  me=session.user;render();livePrices();fetch('api/stt').then(r=>r.json()).then(j=>{if(!j.ready)STT_OFF=true}).catch(()=>{STT_OFF=true});
   try{status('Syncing…');const fresh=await pull();S.ready=true;render();if(!importPending()&&fresh&&!S.profile.setup)onboard();
     if(inbox.length){const L=inbox.splice(0);saveMany(L)}await drainInbox();status('Synced')}
   catch(e){console.error(e);S.ready=true;status('Not synced');render();toast('Could not reach your saved data: '+((e&&e.message)||e))}
