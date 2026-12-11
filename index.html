@@ -659,6 +659,7 @@ function editAccount(id){const a=id?{...acc(id)}:{id:uid(),name:'',type:'bank',o
   $('#a-x').onclick=closeSheet})}
 
 /* setup */
+const SHORTCUT_URL='';// generic iCloud link of the "Manny SMS" shortcut (asks each person for their code)
 function renderSetup(){
   const C=window.MM_CONFIG||{};const tok=S.token||'…';const ep=(C.url||'')+'/rest/v1/rpc/add_sms';
   $('#v-setup').innerHTML=`<h2 style="margin-top:8px">Categories</h2>
@@ -666,6 +667,12 @@ function renderSetup(){
   <div class="two"><button class="btn alt" id="addE">Add expense category</button><button class="btn alt" id="addI">Add income category</button></div>
   <h2>Bank SMS, automatic (iPhone)</h2>
   <p class="note">Set this up once. Each bank SMS is then saved in the background, without opening the app. Open the app any time and it is there.</p>
+  ${SHORTCUT_URL?`<div class="card qs"><b>Quick setup, 2 steps</b>
+  <p class="note" style="margin:6px 0 0"><b>1.</b> Tap the button. Your code is copied, then tap <b>Add Shortcut</b> and paste the code when it asks.</p>
+  <button class="btn" id="qsAdd" style="margin-top:10px">Add the Manny shortcut</button>
+  <p class="note" style="margin:14px 0 0"><b>2.</b> In <b>Shortcuts</b> open <b>Automation</b>, tap <b>+</b>, choose <b>Message</b>. Tap <b>Message Contains</b>, type <code>EGP</code>, choose <b>Run Immediately</b>, tap <b>Next</b> and pick <b>Manny SMS</b>. Do the same once more with <code>جم</code> and with <code>ج.م</code>.</p>
+  <button class="btn alt" id="qsOpen" style="margin-top:10px">Open Shortcuts</button></div>
+  <details style="margin-top:12px"><summary class="note" style="cursor:pointer">Set it up by hand instead</summary>`:'<div>'}
   ${ISAR?`<ol class="steps" data-nt><li>افتح <b>Shortcuts</b>، ادخل <b>Automation</b>، دوس <b>+</b> واختار <b>Message</b>.</li><li>دوس <b>Message Contains</b> واكتب <code>EGP</code>. اختار <b>Run Immediately</b>، وبعدين <b>Next</b> و <b>New Blank Automation</b>.</li><li>ضيف أكشن <b>Get Contents of URL</b> والصق ده في الـ URL: <code class="tok">${esc(ep)}</code> <button class="ib cpy" data-cp="${esc(ep)}" style="display:inline-grid;width:auto;padding:0 10px;border-radius:10px;border:1px solid var(--line)">نسخ</button></li><li>دوس السهم علشان تظهر باقي الإعدادات، وخلي <b>Method</b> يبقى <b>POST</b>.</li><li>تحت <b>Headers</b> ضيف اتنين: <code>apikey</code> وقيمته <code class="tok">${esc(C.key||'')}</code> <button class="ib cpy" data-cp="${esc(C.key||'')}" style="display:inline-grid;width:auto;padding:0 10px;border-radius:10px;border:1px solid var(--line)">نسخ</button>، و <code>Content-Type</code> وقيمته <code>application/json</code>.</li><li>خلي <b>Request Body</b> يبقى <b>JSON</b> وضيف حقلين Text: <code>token</code> وقيمته <code class="tok">${esc(tok)}</code> <button class="ib cpy" data-cp="${esc(tok)}" style="display:inline-grid;width:auto;padding:0 10px;border-radius:10px;border:1px solid var(--line)">نسخ</button>، و <code>body</code> وقيمته <b>Shortcut Input</b> (دوس عليه واختار <b>Content</b>).</li><li>خلاص. اعمل نفس الحكاية لـ <code>ج.م</code> و <code>جم</code> لو البنك بيبعت رسائل عربي (أو دوس على الأوتوميشن و<b>Duplicate</b> وغير الكلمة).</li></ol>`:`<ol class="steps"><li>Open <b>Shortcuts</b>, tap <b>Automation</b>, then <b>+</b>, and pick <b>Message</b>.</li>
   <li>Tap <b>Message Contains</b> and type <code>EGP</code>. Choose <b>Run Immediately</b>, then <b>Next</b> and <b>New Blank Automation</b>.</li>
   <li>Add the action <b>Get Contents of URL</b>. Paste this as the URL: <code class="tok">${esc(ep)}</code> <button class="ib cpy" data-cp="${esc(ep)}" style="display:inline-grid;width:auto;padding:0 10px;border-radius:10px;border:1px solid var(--line)">Copy</button></li>
@@ -674,6 +681,7 @@ function renderSetup(){
   <li>Set <b>Request Body</b> to <b>JSON</b> and add two Text fields: <code>token</code> with value <code class="tok">${esc(tok)}</code> <button class="ib cpy" data-cp="${esc(tok)}" style="display:inline-grid;width:auto;padding:0 10px;border-radius:10px;border:1px solid var(--line)">Copy</button>, and <code>body</code> with the value <b>Shortcut Input</b> (tap it and pick <b>Content</b>).</li>
   <li>Done. Make two more the same way for <code>ج.م</code> and <code>جم</code> if your bank sends Arabic messages (or tap the automation and <b>Duplicate</b> it, then change the word).</li></ol>`}
   <p class="note">The token is your private key for adding messages. Do not share it. If it leaks, tap New token below and update the automations.</p>
+  ${SHORTCUT_URL?'</details>':'</div>'}
   <button class="btn alt" id="newTok">New token</button>
   <h2>Your data</h2><p class="note" id="where"></p>
   <button class="btn alt" id="csv">Copy all entries as CSV</button>
@@ -686,6 +694,8 @@ function renderSetup(){
   <button class="btn alt" id="out">Sign out</button>`;
   $('#where').textContent=me?'Signed in as '+(me.email||'')+'. Saved online, the same on every device where you sign in.':'Not signed in.';
   document.querySelectorAll('#v-setup .cpy').forEach(b=>b.onclick=()=>navigator.clipboard.writeText(b.dataset.cp).then(()=>toast('Copied'),()=>toast('Press and hold to copy')));
+  if($('#qsAdd'))$('#qsAdd').onclick=()=>{const go=()=>{location.href=SHORTCUT_URL};(navigator.clipboard?navigator.clipboard.writeText(S.token||''):Promise.reject()).then(()=>{toast('Code copied. Paste it when Shortcuts asks.');setTimeout(go,900)},go)};
+  if($('#qsOpen'))$('#qsOpen').onclick=()=>{location.href='shortcuts://'};
   $('#newTok').onclick=async()=>{if(!me)return;const r=await sb.rpc('new_sms_token');if(r.error){fail(r.error);return}S.token=r.data;renderSetup();toast('New token. Update your automations.')};
   $('#bkC').onclick=()=>navigator.clipboard.writeText(JSON.stringify({v:1,profile:S.profile,tx:[...S.tx.values()]})).then(()=>toast('Backup copied. Keep it in Notes.'),()=>toast('Copy was blocked'));
   $('#bkP').onclick=()=>restoreSheet();
