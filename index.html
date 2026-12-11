@@ -110,6 +110,8 @@ body.hide .big,body.hide .acc b,body.hide .row .a,body.hide .trio b,body.hide .b
 .linkbtn{background:none;border:0;color:var(--mute);text-decoration:underline;font-size:14px;min-height:40px;width:100%}
 .switch{display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:8px}
 .switch input{appearance:none;-webkit-appearance:none;flex:none;width:50px;height:30px;border-radius:15px;background:var(--line);position:relative;margin:0;border:0;padding:0;cursor:pointer;transition:background .2s}.switch input::after{content:'';position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0004;transition:left .2s}.switch input:checked{background:#2f8f4e}.switch input:checked::after{left:23px}
+.sx{position:sticky;top:0;float:right;margin:-4px -4px 0 8px;width:40px;height:40px;border-radius:50%;background:var(--panel);border:1px solid var(--line);font-size:24px;line-height:1;z-index:3;display:grid;place-items:center;color:var(--ink)}
+input[type=date]{-webkit-appearance:none;appearance:none;min-width:0;width:100%;max-width:100%;display:block}
 </style>
 </head>
 <body>
@@ -554,7 +556,7 @@ function editHold(id){const h=id?{...(S.profile.hold||[]).find(x=>x.id===id)}:{i
    if($('#h-d'))$('#h-d').onclick=()=>{S.profile.hold=(S.profile.hold||[]).filter(x=>x.id!==h.id);saveProfile();closeSheet();render()}};draw()})}
 
 /* sheet + toast */
-function openSheet(fill){fill($('#sheetBody'));$('#sheet').classList.add('on')}
+function openSheet(fill){const B=$('#sheetBody');fill(B);const x=document.createElement('button');x.className='sx';x.setAttribute('aria-label','Close');x.innerHTML='&times;';x.onclick=closeSheet;B.prepend(x);B.scrollTop=0;$('#sheet').classList.add('on')}
 function closeSheet(){$('#sheet').classList.remove('on');$('#sheetBody').innerHTML='';render()}
 $('#sheet').onclick=e=>{if(e.target.id==='sheet')closeSheet()};
 let tt;function toast(msg,undo){$('#toastMsg').textContent=msg;const b=$('#toastBtn');b.hidden=!undo;b.onclick=()=>{undo();$('#toast').classList.remove('on')};$('#toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('#toast').classList.remove('on'),undo?6000:2200)}
