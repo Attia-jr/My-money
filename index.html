@@ -192,6 +192,12 @@ nav a.plus svg{background:var(--brand);width:40px;height:40px;padding:8px;box-sh
 .note{line-height:1.45}
 .demo{position:sticky;top:0;z-index:6;display:flex;align-items:center;justify-content:center;gap:12px;padding:calc(8px + env(safe-area-inset-top)) 16px 8px;background:var(--brand);color:#fff;font-size:13.5px;font-weight:500}.demo button{background:#fff3;color:#fff;border-radius:999px;padding:5px 14px;font-weight:600;min-height:32px}
 
+.qa{margin:4px 0 12px}.qa-in{display:flex;gap:8px;align-items:center;background:var(--panel);border-radius:999px;padding:5px 5px 5px 16px;box-shadow:0 1px 2px #0d0e1a0a,0 6px 20px #3b5bfd12}
+.qa-in input{flex:1;border:0;box-shadow:none!important;background:none;min-height:42px;padding:0;font-size:16px}.qa-in button{width:42px;height:42px;flex:none;border-radius:50%;background:var(--brand);color:#fff;display:grid;place-items:center}
+.qa-in svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.qa-ask{margin-top:10px;background:var(--panel);border-radius:20px;padding:12px 14px;animation:ipop .3s ease both}.qa-b{display:flex;justify-content:space-between;gap:10px;align-items:baseline;margin-bottom:10px}.qa-b b{font-size:17px}
+.qa-ask .chips button{min-height:36px;padding:6px 12px;font-size:14px}.qa-ask .qa-x{background:none;color:var(--mute)}
+[dir=rtl] .qa-in{padding:5px 16px 5px 5px}[dir=rtl] .qa-in button svg{transform:none}
 /* ===== splash + intro ===== */
 #splash{position:fixed;inset:0;z-index:80;background:var(--grad);display:grid;place-items:center;overflow:hidden;transition:opacity .35s}
 #splash.out{opacity:0;pointer-events:none}
@@ -477,6 +483,54 @@ function detail(k){const list=[...S.tx.values()].filter(t=>t.date&&t.date.starts
 const isInc=t=>t.kind==='inc'&&!['card','loan'].includes((acc(t.acc)||{}).type);
 const todayExp=()=>{const d=today();return [...S.tx.values()].filter(t=>t.kind==='exp'&&t.date===d).sort((a,b)=>(b.ts||0)-(a.ts||0))};
 const spentToday=()=>todayExp().reduce((s,t)=>s+t.amt,0);
+
+/* ---------- quick add by words: "صرفت 200 كاش على السوبر ماركت" ---------- */
+const QW=[['groc',/سوبر ?ماركت|سوبرماركت|بقال|خضار|فاكه|عيش|لحم|فراخ|grocer|supermarket|market/i],['food',/أكل|اكل|غدا|عشا|فطار|مطعم|قهوة|قهوه|كافيه|شاي|سندوتش|كشري|فول|food|lunch|dinner|breakfast|coffee|restaurant/i],
+ ['trans',/بنزين|تاكس|اوبر|أوبر|مواصلات|مترو|ميكروباص|توكتوك|عربية|جراج|ركنة|taxi|uber|fuel|gas|metro|parking/i],['bills',/كهربا|كهرباء|نت\b|انترنت|إنترنت|موبايل|رصيد|كارت شحن|فاتورة|فاتوره|مية|مياه|غاز|bill|internet|phone/i],
+ ['shop',/هدوم|لبس|جزمة|جزمه|شنطة|شوبنج|تيشيرت|بنطلون|clothes|shopping|shoes/i],['health',/دكتور|صيدلية|صيدليه|دوا|علاج|تحليل|doctor|pharmacy|medicine/i],['fun',/سينما|خروجة|خروجه|لعب|ماتش|cinema|movie|outing/i],
+ ['home',/بيت|إيجار|ايجار|سباك|كهربائي|نجار|rent|home/i],['edu',/مدرسة|مدرسه|درس|كورس|كتاب|جامعة|school|course|lesson/i],['family',/هدية|هديه|ماما|بابا|العيلة|ولاد|gift|family|mom|dad/i]];
+const QN={'ميه':100,'مية':100,'ميت':100,'ميتين':200,'تلتمية':300,'تلتميه':300,'ربعمية':400,'ربعميه':400,'خمسمية':500,'خمسميه':500,'ستمية':600,'سبعمية':700,'تمنمية':800,'تسعمية':900,'ألف':1000,'الف':1000,'ألفين':2000,'الفين':2000};
+function quickParse(raw){let t=normDigits(String(raw||'')).trim();if(!t)return null;const low=t.toLowerCase();
+  let amt=null;const m=t.match(/(\d[\d,]*(?:\.\d+)?)\s*(ألف|الف|k\b)?/i);if(m){amt=parseFloat(m[1].replace(/,/g,''));if(m[2])amt*=1000}
+  if(amt==null)for(const w in QN)if(new RegExp('(?:^|\\s)'+w+'(?:\\s|$)').test(t)){amt=QN[w];break}
+  const kind=/قبضت|استلمت|جالي|جاتلي|دخلي|اتحولي|مرتب|راتب|received|got paid|earned|income|salary/i.test(t)?'inc':'exp';
+  const A=S.profile.accounts;let a=null;
+  if(/كاش|نقد|cash|كاش\b/i.test(t))a=A.find(x=>x.type==='cash');
+  if(!a&&/فودافون|vodafone|محفظ|wallet|انستا|instapay/i.test(t))a=A.find(x=>x.type==='wallet');
+  if(!a)a=A.filter(x=>x.type!=='loan').find(x=>{const ws=[x.name,...(x.keys||'').split(/[,،]/)].map(w=>w.trim().toLowerCase()).filter(w=>w.length>1&&!/^\d+$/.test(w));return ws.some(w=>low.includes(w))});
+  if(!a&&/كارت|فيزا|visa|card|كريديت|credit/i.test(t))a=A.find(x=>x.type==='card');
+  let rest=t.replace(/(\d[\d,]*(?:\.\d+)?)\s*(ألف|الف|k\b)?/i,' ').replace(/صرفت|دفعت|اشتريت|جبت|قبضت|استلمت|جالي|جاتلي|spent|paid|bought|received|got/gi,' ').replace(/جنيه|جنية|ج\.م|جم\b|egp|le\b|pounds?/gi,' ').replace(/كاش|نقدي|نقدا|cash|بالكارت|بالفيزا|بفيزا|بكارت|كارت|فيزا|visa|card/gi,' ');
+  for(const w in QN)rest=rest.replace(new RegExp('(?:^|\\s)'+w+'(?=\\s|$)','g'),' ');
+  if(a)for(const w of [a.name,...(a.keys||'').split(/[,،]/)].map(w=>w.trim()).filter(w=>w.length>1))rest=rest.split(w).join(' ');
+  rest=rest.replace(/^\s*(?:من|في|على|علي|عشان|ع|for|on|at|in|from)\s+/i,'').replace(/\s+(?:من|في|على|علي|ب)\s*$/,'').replace(/\s+/g,' ').trim();
+  rest=rest.replace(/^(?:على|علي|في|ل|for|on|at)\s+/i,'').replace(/^ال(?=سوبر)/,'').trim();
+  return {amt,kind,acc:a?a.id:'',text:rest}}
+function quickCat(text,kind){if(kind==='inc')return /مرتب|راتب|salary/i.test(text)?'salary':'oinc';const l=text.toLowerCase();for(const k in S.profile.merch)if(l&&l.includes(k))return S.profile.merch[k];
+  for(const [c,re] of QW)if(re.test(text))return c;const hit=KW.find(([,re])=>re.test(text));return hit?hit[0]:''}
+let QD=null;const QA=document.createElement('div');QA.className='qa';
+function qaDraw(){const c=QD;QA.innerHTML=`<form class="qa-in" id="qaF" autocomplete="off"><input id="qaT" enterkeyhint="send" placeholder="${c?(c.need==='amt'?'How much?':c.need==='acc'?'Cash, CIB, card…':'Supermarket, food, fuel…'):'Spent 200 cash on supermarket'}"><button aria-label="Send" type="submit"><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></form>
+  ${c?`<div class="qa-ask"><div class="qa-b"><b>${c.need==='amt'?'How much?':c.need==='acc'?'Paid from which account?':c.kind==='inc'?'From where?':'On what?'}</b><span class="note"><bdi dir="ltr">${c.amt?(c.kind==='inc'?'+':'−')+money(c.amt):''}</bdi>${c.acc?' · '+esc((acc(c.acc)||{}).name||''):''}${c.text?' · '+esc(c.text):''}</span></div>
+  <div class="chips">${c.need==='acc'?S.profile.accounts.filter(x=>x.type!=='loan').map(x=>`<button type="button" data-qa="${esc(x.id)}">${esc(x.name)}</button>`).join(''):(c.need==='cat'||c.need==='what')?S.profile.cats.filter(x=>x.kind===(c.kind==='inc'?'inc':'exp')).map(x=>`<button type="button" data-qc="${esc(x.id)}">${esc(x.name)}</button>`).join(''):''}<button type="button" class="qa-x" data-qx>Cancel</button></div></div>`:''}`;
+  QA.querySelector('#qaF').onsubmit=e=>{e.preventDefault();qaSay(QA.querySelector('#qaT').value)};
+  QA.querySelectorAll('[data-qa]').forEach(b=>b.onclick=()=>{QD.acc=b.dataset.qa;qaNext()});
+  QA.querySelectorAll('[data-qc]').forEach(b=>b.onclick=()=>{QD.cat=b.dataset.qc;qaNext()});
+  const x=QA.querySelector('[data-qx]');if(x)x.onclick=()=>{QD=null;qaDraw()}}
+function qaSay(v){v=String(v||'').trim();if(!v)return;
+  if(!QD){const r=quickParse(v);if(!r){return}QD={...r,cat:r.text?quickCat(r.text,r.kind):''};}
+  else if(QD.need==='amt'){const r=quickParse(v);if(r&&r.amt)QD.amt=r.amt;if(r&&r.acc&&!QD.acc)QD.acc=r.acc}
+  else if(QD.need==='acc'){const r=quickParse(v);if(r&&r.acc)QD.acc=r.acc}
+  else{const r=quickParse(v)||{text:v};const tx=(r.text||v).trim();QD.text=tx||QD.text;QD.cat=quickCat(QD.text,QD.kind)||'';if(!QD.cat&&QD.need==='cat'){qaDraw();toast('Pick a category');return}}
+  qaNext()}
+function qaNext(){const c=QD;if(!c)return;
+  if(!c.amt){c.need='amt';return qaFocus()}
+  if(!c.acc){const cash=S.profile.accounts.find(x=>x.type==='cash');if(cash&&c.kind==='exp')c.acc=cash.id;else{c.need='acc';return qaFocus()}}
+  if(!c.text&&!c.cat){c.need='what';return qaFocus()}
+  if(!c.cat){c.need='cat';return qaFocus()}
+  const rec={id:uid(),date:today(),amt:c.amt,kind:c.kind,acc:c.acc,to:'',cat:c.cat,merchant:c.text?c.text.slice(0,40):'',note:'',src:'manual',ts:Date.now()};
+  putTx(rec);learn(rec);QD=null;render();qaDraw();
+  toast(`${c.kind==='inc'?'+':'−'}${money(c.amt)} · ${(cat(c.cat)||{}).name||''} · ${(acc(c.acc)||{}).name||''}`,()=>{delTx(rec.id);render()})}
+function qaFocus(){qaDraw();setTimeout(()=>{const i=QA.querySelector('#qaT');if(i)i.focus()},50)}
+qaDraw();
 let q='';
 function renderHome(){
   const [y,m]=S.month.split('-').map(Number);
@@ -491,6 +545,7 @@ function renderHome(){
     rows+=rowHTML(t)}
   if(rows)rows+='</div>';
   $('#v-home').innerHTML=`
+  <div id="qaSlot"></div>
   <div class="top"><div class="mon"><button class="ib" id="pm" aria-label="Previous month">‹</button><b>${new Date(y,m-1,15).toLocaleDateString(LOC,{month:'long',year:'numeric'})}</b><button class="ib" id="nm" aria-label="Next month">›</button></div></div>
   <div class="stamp"><div class="sp2"><div data-det="spent"><div class="lbl">Spent this month</div><div class="big">${money(out)}</div></div><div data-det="today"><div class="lbl">Spent today</div><div class="big sm">${money(spentToday())}</div></div></div>
    <div class="trio"><div data-det="inc">Income<b class="in">${money(inn)}</b></div><div data-det="net">Net<b class="${inn-out<0?'out':'in'}">${inn-out<0?'−':''}${money(Math.abs(inn-out))}</b></div><div data-det="entries">Entries<b>${list.length}</b></div></div>
@@ -505,7 +560,7 @@ function renderHome(){
   document.querySelectorAll('#v-home .bar').forEach(b=>b.onclick=()=>{q=b.dataset.q;renderHome()});
   document.querySelectorAll('#v-home .acc').forEach(b=>b.onclick=()=>editAccount(b.dataset.acc));
   document.querySelectorAll('#v-home [data-h]').forEach(b=>b.onclick=()=>editHold(b.dataset.h));if($('#hAddStk'))$('#hAddStk').onclick=()=>editHold(null,'stock');stockPrices();
-  bindRows('#v-home');applyCx($('#v-home'));
+  bindRows('#v-home');applyCx($('#v-home'));{const sl=$('#qaSlot');if(sl)sl.replaceWith(QA)}
 }
 const CI={food:'<path d="M7 3v8a2 2 0 0 0 4 0V3M9 11v10M17 3c-2 2-2.5 5-2 8h2v10"/>',groc:'<path d="M3 4h2l2.4 11h10.2L20 7H6.3"/><circle cx="9" cy="19.5" r="1.3"/><circle cx="17" cy="19.5" r="1.3"/>',trans:'<path d="M5 16V11l2-5h10l2 5v5M5 16h14M5 16v2M19 16v2"/><circle cx="8" cy="13.5" r=".6"/><circle cx="16" cy="13.5" r=".6"/>',bills:'<path d="M13 2 5 13h6l-1 9 8-11h-6z"/>',shop:'<path d="M5 8h14l-1 13H6zM9 8V6a3 3 0 0 1 6 0v2"/>',health:'<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',home:'<path d="M4 11 12 4l8 7v9H4zM10 20v-5h4v5"/>',fun:'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3z"/>',family:'<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.3"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0M14.5 19a4 4 0 0 1 6.5-3"/>',edu:'<path d="M4 5h6a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h6z"/>',other:'<circle cx="6" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="18" cy="12" r="1.2"/>',inc:'<path d="M17 7 7 17M7 9v8h8"/>',trf:'<path d="M4 8h14l-3-3M20 16H6l3 3"/>'};
 const avHTML=t=>{const k=t.kind==='inc'?'inc':t.kind==='trf'?'trf':(CI[t.cat]?t.cat:'other');return `<i class="av ${t.kind==='inc'?'in':t.kind==='trf'?'tr':''}" aria-hidden="true"><svg viewBox="0 0 24 24">${CI[k]}</svg></i>`};
