@@ -58,3 +58,9 @@ begin
 end $$;
 revoke all on function public.new_sms_token() from public, anon;
 grant execute on function public.new_sms_token() to authenticated;
+
+-- newer Supabase projects do not open new tables to the app automatically
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on public.profiles, public.tx to authenticated;
+grant select, delete on public.inbox to authenticated;
+grant usage, select on sequence public.inbox_id_seq to authenticated;
