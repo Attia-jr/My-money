@@ -207,7 +207,8 @@ function isPromo(raw){const t=normDigits(String(raw||''));
 function parseSMS(raw){
   const full=normDigits(raw);
   let plan=null;
-  const pm=full.match(/(?:first )?installment[^\n]*?(?:on|date)\s+(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})[^\n]*?(?:EGP|LE|جنيه|ج\.م)\s*([\d,]+(?:\.\d+)?)/i)||full.match(/القسط[^\n]*?(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})[^\n]*?([\d,]+(?:\.\d+)?)\s*(?:EGP|جنيه|ج\.م)/);
+  let pm=full.match(/(?:first )?installment[^\n]*?(?:on|date)\s+(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})[^\n]*?(?:EGP|LE|جنيه|ج\.م)\s*([\d,]+(?:\.\d+)?)/i)||full.match(/القسط[^\n]*?(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})[^\n]*?([\d,]+(?:\.\d+)?)\s*(?:EGP|جنيه|ج\.م)/);
+  if(!pm){const q=full.match(/installments?\s+(?:of\s+)?(?:EGP|LE|جنيه|ج\.م)\s*([\d,]+(?:\.\d+)?)[^\n]*?(?:starting|from|on|beginning)\s+(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})/i);if(q)pm=[q[0],q[2],q[3],q[4],q[1]]}
   if(pm){let y=+pm[3];if(y<100)y+=2000;plan={first:`${y}-${pad(pm[2])}-${pad(pm[1])}`,inst:parseFloat(pm[4].replace(/,/g,''))}}
   const cut=full.search(/,?\s*(?:please note that )?(?:first )?installment|القسط الأول|القسط الاول/i);
   let t=cut>20?full.slice(0,cut):full;
@@ -225,8 +226,8 @@ function parseSMS(raw){
   if(cr<0&&dr<0)return null;
   let kind=cr>=0&&(dr<0||cr<dr)?'inc':'exp';
   let merchant='';
-  const stop='(?=\\s+(?:on|in|dated|at\\s+\\d|ref|بتاريخ|يوم|في)\\b|\\s+\\d{1,2}[\\/\\-.]\\d|\\s*[.,;،]\\s|\\s*[.،]?\\s*$|\\n)';
-  const pats=[new RegExp('\\b(?:at|@)\\s+(?!\\d)(.+?)'+stop,'i'),new RegExp('\\b(?:to|from)\\s+(?!your|account|card|a\\/c|acc|the\\b|\\d)(.+?)'+stop,'i'),new RegExp('(?:^|\\s)(?:لدى|لدي|عند|من|إلى|الى|لصالح)\\s+(?!حساب|بطاق|كارت)(.+?)(?=\\s+(?:بتاريخ|يوم|في|الساعة|برقم|رقم)(?:\\s|$)|\\s+\\d|\\s*[.,;،(]|\\s*$|\\n)')];
+  const stop='(?=\\s+(?:on|in|dated|at\\s+\\d|ref|via|using|بتاريخ|يوم|في)\\b|\\s+(?:عن طريق|بواسطة|باستخدام)|\\s+\\d{1,2}[\\/\\-.]\\d|\\s*[.,;،]\\s|\\s*[.،]?\\s*$|\\n)';
+  const pats=[new RegExp('\\b(?:at|@)\\s+(?!\\d)(.+?)'+stop,'i'),new RegExp('\\b(?:to|from)\\s+(?!your|account|card|a\\/c|acc|the\\b|\\d)(.+?)'+stop,'i'),new RegExp('(?:^|\\s)(?:لدى|لدي|عند|من|إلى|الى|لصالح)\\s+(?!حساب|بطاق|كارت)(.+?)(?=\\s+(?:بتاريخ|يوم|في|الساعة|برقم|رقم|عن طريق|بواسطة|باستخدام|via|using)(?:\\s|$)|\\s+\\d|\\s*[.,;،(]|\\s*$|\\n)')];
   for(const p of pats){const m=t.match(p);if(m&&m[1].trim().length>1){merchant=m[1].trim().replace(/^\(|\)$/g,'').replace(/\s*\(.*$/,'').replace(/\s+(?:was|has|is|have)\b.*$/i,'').replace(/[.,;:،\-]+$/,'').trim().slice(0,40).trim();break}}
   if(!merchant&&/تحويل لحظي|instant transfer|\bIPN\b|insta\s?pay|انستا/i.test(t))merchant=kind==='inc'?'InstaPay in':'InstaPay transfer';
   let date=today();
@@ -252,13 +253,16 @@ function parseSMS(raw){
   if(kind==='exp'&&/\bATM\b|cash withdrawal|سحب نقد|سحب من ماكينة|صراف/i.test(t)){const c=S.profile.accounts.find(a=>a.type==='cash');if(c&&c.id!==accId){kind='trf';to=c.id}}
   let catId='';
   if(isRc){kind='exp';merchant='Mobile recharge';catId='bills'}
+  if(kind==='inc'&&!merchant&&/salary|payroll|مرتب|راتب/i.test(t))merchant='Salary';
   if(kind==='inc')catId=/salary|payroll|مرتب|راتب/i.test(t)?'salary':(/transfer|تحويل|instapay|انستا/i.test(t)?'tin':'oinc');
   else if(kind==='exp'){const ml=merchant.toLowerCase();for(const k in S.profile.merch){if(ml&&ml.includes(k)){catId=S.profile.merch[k];break}}
     if(!catId){const hit=KW.find(([,re])=>re.test(merchant)||re.test(t));catId=hit?hit[0]:'other'}}
   if(catId&&!cat(catId))catId=(S.profile.cats.find(c=>c.kind===(kind==='inc'?'inc':'exp'))||{}).id||'';
-  if(plan&&kind==='exp'){const lo=S.profile.accounts.find(a=>a.type==='loan'&&(a.id===accId||!best));if(lo&&!best)accId2=lo.id}
+  let newLoan=null;
+  if(plan&&kind==='exp'&&!best){const bn=(bank||'').toLowerCase();const lo=bn&&S.profile.accounts.find(a=>a.type==='loan'&&((a.name+' '+(a.keys||'')).toLowerCase().includes(bn)));
+    if(lo)accId2=lo.id;else if(bank){newLoan={id:'auto'+bn.replace(/\W/g,''),name:bank,type:'loan',opening:0,keys:bank};accId2=newLoan.id}}
   const r={id:uid(),date,amt,kind,acc:accId2||accId,to,cat:catId,merchant,note:bank?bank+(l4?' ••'+l4:''):'',src:'sms',h:strHash(full),bal,raw:raw.trim()};
-  if(plan)r.plan=plan;if(newAcc&&!acc(newAcc.id))r.newAcc=newAcc;if(learnL4)r.learn=learnL4;if(isRc){r.rc=true;r.bal=null}return r;
+  if(plan)r.plan=plan;if(newAcc&&!acc(newAcc.id))r.newAcc=newAcc;else if(newLoan&&!acc(newLoan.id))r.newAcc=newLoan;if(learnL4)r.learn=learnL4;if(isRc){r.rc=true;r.bal=null}return r;
 }
 function splitSMS(text){
   const parts=text.split(/\n\s*(?:-{3,}|={3,})?\s*\n/).map(s=>s.trim()).filter(s=>/\d/.test(normDigits(s)));
@@ -271,7 +275,7 @@ const views=['home','add','sms','accounts','setup'];
 let inbox=[];
 function decodeHashSMS(h){try{try{h=decodeURIComponent(h)}catch(e){}h=h.replace(/\s+/g,'');let b=h.slice(2).replace(/[^A-Za-z0-9-]/g,'').replace(/-p/g,'+').replace(/-s/g,'/');while(b.length%4)b+='=';
   const bin=atob(b);const u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new TextDecoder('utf-8').decode(u)}catch(e){return ''}}
-function saveMany(L){L=L.filter(x=>!isPromo(x));if(!L.length)return;if(L.length===1)return autoSave(L[0]);let n=0,bad=[];for(const t of L){const r=autoSave(t,true);if(r===true)n++;else if(r==='bad')bad.push({bad:true,raw:t})}
+function saveMany(L){const n0=L.length;L=L.filter(x=>!isPromo(x));if(!L.length){if(n0)toast('Ignored: that looks like an ad, not a bank message');return}if(L.length===1)return autoSave(L[0]);let n=0,bad=[];for(const t of L){const r=autoSave(t,true);if(r===true)n++;else if(r==='bad')bad.push({bad:true,raw:t})}
   if(bad.length){pending=bad;location.hash='#sms'}else location.hash='#home';toast(n+' of '+L.length+' messages saved'+(bad.length?' · '+bad.length+' need a look':''))}
 // a phone top-up shows up twice: the network's SMS and the bank's card SMS. Keep only the bank one.
 function twin(r){if(!r||r.kind!=='exp')return null;const dd=x=>new Date(x+'T12:00').getTime();
