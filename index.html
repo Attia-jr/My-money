@@ -326,14 +326,20 @@ function parseSMS(raw){
   for(const re of [new RegExp(CUR+'\\s*'+NUM,'gi'),new RegExp(NUM+'\\s*'+CUR,'gi')])for(const m of t.matchAll(re))finds.push({i:m.index,v:parseFloat(m[1].replace(/,/g,''))});
   finds.sort((a,b)=>a.i-b.i);
   let amt=null,bal=null;
+  const isStmt=/statement|minimum (?:payment |amount )?due|min(?:imum)?\.? due|المبلغ المستحق|الحد الأدنى|الحد الادنى|كشف حساب|مستحق السداد/i.test(t)&&!/(?:payment|سداد).{0,40}(?:received|استلام)|تم خصم|debited|charged/i.test(t);
   const isRc=/شحن رصيد|تم شحن|recharged?|top.?up/i.test(t)&&!/بطاقة|card|حساب|account/i.test(t);
   if(isRc&&finds.length){amt=finds[0].v;if(finds[1])bal=finds[1].v}else for(const f of finds){const before=t.slice(Math.max(0,f.i-30),f.i);if(/bal|رصيد|available|متاح/i.test(before)){if(bal==null)bal=f.v}else if(amt==null)amt=f.v}
   if(amt==null){const m=t.match(/(?:amount(?: of)?|value|بمبلغ|مبلغ|قيمة)\s*:?\s*([\d,]+(?:\.\d+)?)/i);if(m)amt=parseFloat(m[1].replace(/,/g,''))}
+  if(isStmt&&finds.length){const sb=t.match(/(?:statement balance|total (?:amount )?due|outstanding|المبلغ المستحق|إجمالي المستحق|اجمالي المستحق|الرصيد المستحق)[^\d]{0,25}([\d,]+(?:\.\d+)?)/i);amt=sb?parseFloat(sb[1].replace(/,/g,'')):finds[0].v;bal=null}
   if(amt==null||!(amt>0))return null;
   const cr=t.search(/(?:إلى|الى|في) حسابك|لحسابك|credited|deposit|received|refund|reversal|incoming|added to|has been added|you have received|إيداع|ايداع|إضافة|اضافة|استلام|استلمت|استرداد|وارد|تم تحويل مبلغ.{0,40}(?:إليك|لحسابك)/i);
   const dr=t.search(/تحويل لحظي من|من حسابك|debited|purchase|spent|paid|payment|withdraw|\bATM\b|\bPOS\b|transfer(?:red)? to|sent|charged|deducted|خصم|شراء|سحب|دفع|مشتريات|تحويل (?:الى|إلى)|ارسال|إرسال|سداد|شحن|recharge|top.?up/i);
-  if(cr<0&&dr<0)return null;
+  if(cr<0&&dr<0&&!isStmt)return null;
   let kind=cr>=0&&(dr<0||cr<dr)?'inc':'exp';
+  const cardPayIn=/(?:payment|سداد|دفعة)[^\n]{0,60}?(?:received|استلام|استلامها)|(?:received|استلام|تم استلام)[^\n]{0,40}?(?:payment|سداد|دفعة)|thank you for (?:your )?payment|شكرا لسدادك|شكراً لسدادك/i.test(t);
+  const fromMyAcct=/من حسابك|from (?:your )?(?:a\/c|acc(?:oun)?t)|debited from (?:your )?(?:a\/c|acc)|تحويل لحظي من/i.test(t);
+  const payCardOut=!cardPayIn&&fromMyAcct&&/(?:credit )?card payment|سداد (?:ال)?(?:بطاقة|كارت)|لسداد (?:ال)?(?:بطاقة|كارت)|(?:بطاقة|كارت) (?:ال)?ائتمان|credit card/i.test(t);
+  if(cardPayIn)kind='inc';
   let merchant='';
   const stop='(?=\\s+(?:on|in|dated|at\\s+\\d|ref|via|using|بتاريخ|يوم|في)\\b|\\s+(?:عن طريق|بواسطة|باستخدام)|\\s+\\d{1,2}[\\/\\-.]\\d|\\s*[.,;،]\\s|\\s*[.،]?\\s*$|\\n)';
   const pats=[new RegExp('\\b(?:at|@)\\s+(?!\\d)(.+?)'+stop,'i'),new RegExp('\\b(?:to|from)\\s+(?!your|account|card|a\\/c|acc|the\\b|\\d)(.+?)'+stop,'i'),new RegExp('(?:^|\\s)(?:لدى|لدي|عند|من|إلى|الى|لصالح)\\s+(?!حساب|بطاق|كارت)(.+?)(?=\\s+(?:بتاريخ|يوم|في|الساعة|برقم|رقم|عن طريق|بواسطة|باستخدام|via|using)(?:\\s|$)|\\s+\\d|\\s*[.,;،(]|\\s*$|\\n)')];
@@ -349,7 +355,7 @@ function parseSMS(raw){
   const l4=(t.match(/(?:\*+|#\s*\*+|x{2,}|ending(?: with)?|ending in|منتهي(?:ة)?\s*(?:ب|بـ)|رقم)\s*(\d{4})\b/i)||[])[1]||'';
   const bank=(BANKS.find(([,re])=>re.test(full))||[])[0]||'';
   // account
-  const low=t.toLowerCase();let best=null,score=0;const credit=/credit card|credit\b|ائتمان/i.test(t);
+  const low=t.toLowerCase();let best=null,score=0;const credit=/credit card|credit\b|ائتمان/i.test(t)&&!(fromMyAcct&&!cardPayIn);
   const keysOf=a=>(a.keys||'').split(/[,،]/).map(x=>x.trim().toLowerCase()).filter(Boolean);
   const ofBank=a=>bank&&a.name.toLowerCase().includes(bank.toLowerCase());
   for(const a of S.profile.accounts){let s=0;for(const k of keysOf(a)){if(l4&&k===l4)s+=5;else if(!/^\d{4}$/.test(k)&&low.includes(k))s+=2}
@@ -361,19 +367,29 @@ function parseSMS(raw){
     else{newAcc={id:'auto'+l4+(credit?'c':'d'),name:bank+(credit?' credit card ':' card ')+l4,type:credit?'card':'bank',opening:0,keys:l4};best=acc(newAcc.id)||newAcc}}
   const accId=best?best.id:(S.profile.accounts.find(a=>a.type==='bank')||S.profile.accounts[0]||{}).id;
   let to='',accId2='';
+  let payCard=false;
+  if(kind==='exp'&&!isStmt&&!isRc){const me_=acc(accId)||{};const cards=S.profile.accounts.filter(a=>a.type==='card'&&a.id!==accId);
+    const named=cards.find(a=>{const nm=(a.name.split(/\s+/)[0]||'').toLowerCase();return nm.length>1&&(merchant.toLowerCase().includes(nm)||(payCardOut&&low.includes(nm)))});
+    const pick=named||(payCardOut&&(cards.length===1?cards[0]:cards.find(a=>balance(a)<0)));
+    if(pick&&me_.type!=='card'&&me_.type!=='loan'&&(payCardOut||named)){kind='trf';to=pick.id;payCard=true;merchant=''}}
   if(kind==='exp'&&/\bATM\b|cash withdrawal|سحب نقد|سحب من ماكينة|صراف/i.test(t)){const c=S.profile.accounts.find(a=>a.type==='cash');if(c&&c.id!==accId){kind='trf';to=c.id}}
   let catId='';
   if(isRc){kind='exp';merchant='Mobile recharge';catId='bills'}
+  if(cardPayIn){merchant='Card payment';catId='tin'}
   if(kind==='inc'&&!merchant&&/salary|payroll|مرتب|راتب/i.test(t))merchant='Salary';
   if(kind==='inc')catId=/salary|payroll|مرتب|راتب/i.test(t)?'salary':(/transfer|تحويل|instapay|انستا/i.test(t)?'tin':'oinc');
   else if(kind==='exp'){const ml=merchant.toLowerCase();for(const k in S.profile.merch){if(ml&&ml.includes(k)){catId=S.profile.merch[k];break}}
     if(!catId){const hit=KW.find(([,re])=>re.test(merchant)||re.test(t));catId=hit?hit[0]:'other'}}
+  if(cardPayIn)catId='tin';
   if(catId&&!cat(catId))catId=(S.profile.cats.find(c=>c.kind===(kind==='inc'?'inc':'exp'))||{}).id||'';
   let newLoan=null;
   if(plan&&kind==='exp'&&!best){const bn=(bank||'').toLowerCase();const lo=bn&&S.profile.accounts.find(a=>a.type==='loan'&&((a.name+' '+(a.keys||'')).toLowerCase().includes(bn)));
     if(lo)accId2=lo.id;else if(bank){newLoan={id:'auto'+bn.replace(/\W/g,''),name:bank,type:'loan',opening:0,keys:bank};if(plan.inst>0)newLoan.plan={mon:plan.inst,n:Math.max(1,Math.ceil(amt/plan.inst-0.05)),day:Math.min(28,+plan.first.slice(8,10)||1),set:today()};accId2=newLoan.id}}
   const r={id:uid(),date,amt,kind,acc:accId2||accId,to,cat:catId,merchant,note:bank?bank+(l4?' ••'+l4:''):'',src:'sms',h:strHash(full),bal,raw:raw.trim()};
-  if(plan)r.plan=plan;if(newAcc&&!acc(newAcc.id))r.newAcc=newAcc;else if(newLoan&&!acc(newLoan.id))r.newAcc=newLoan;if(learnL4)r.learn=learnL4;if(isRc){r.rc=true;r.bal=null}return r;
+  if(plan)r.plan=plan;if(newAcc&&!acc(newAcc.id))r.newAcc=newAcc;else if(newLoan&&!acc(newLoan.id))r.newAcc=newLoan;if(learnL4)r.learn=learnL4;if(isRc){r.rc=true;r.bal=null}if(payCard){r.payCard=true;r.note='Card payment'}
+  if(isStmt){let due='';const dd=t.match(/(?:due date|due on|due by|payment due|تاريخ الاستحقاق|يستحق في|قبل)[^\d]{0,15}(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})/i);if(dd){let y=+dd[3];if(y<100)y+=2000;due=`${y}-${pad(dd[2])}-${pad(dd[1])}`}
+    const card=(acc(r.acc)||{}).type==='card'?r.acc:((S.profile.accounts.find(a=>a.type==='card'&&ofBank(a))||S.profile.accounts.find(a=>a.type==='card'))||{}).id;return {stmt:true,amt,due,acc:card||'',h:r.h,raw:r.raw}}
+  return r;
 }
 function splitSMS(text){
   const parts=text.split(/\n\s*(?:-{3,}|={3,})?\s*\n/).map(s=>s.trim()).filter(s=>/\d/.test(normDigits(s)));
@@ -400,10 +416,15 @@ function autoSave(txt,quiet){
     // links carry a shortened SMS, so two equal transfers look alike: only a repeat within 2 minutes is a duplicate
     if(Date.now()-old<120000){if(quiet)return 'dup';toast('Already saved');location.hash='#home';return}
     r.h=r.h+'-'+Date.now().toString(36)}
+  if(r.stmt){const c=acc(r.acc);if(!c){if(quiet)return 'skip';toast('Card statement: add your credit card first');return}c.stmt={amt:r.amt,due:r.due,at:today()};saveProfile();render();if(quiet)return true;toast('Statement noted: '+money(r.amt)+(r.due?' due '+new Date(r.due+'T12:00').toLocaleDateString(LOC,{day:'numeric',month:'short'}):''));location.hash='#accounts';return}
+  {const dd=x=>new Date(x+'T12:00').getTime(),near=t=>Math.abs(t.amt-r.amt)<0.01&&Math.abs(dd(t.date)-dd(r.date||today()))<=3*864e5;
+    if(r.kind==='inc'&&(acc(r.acc)||{}).type==='card'){const tr=[...S.tx.values()].find(t=>t.kind==='trf'&&t.to===r.acc&&near(t));if(tr){if(!tr.h2){tr.h2=r.h;putTx(tr)}if(quiet)return 'dup';toast('Card payment already saved');location.hash='#home';return}}
+    if(r.kind==='trf'&&r.payCard){const ci=[...S.tx.values()].find(t=>t.kind==='inc'&&t.acc===r.to&&near(t));if(ci){r.h2=ci.h;delTx(ci.id)}}}
   const tw=twin(r);if(tw){if(r.rc){if(quiet)return 'dup';toast('Already saved from your bank message');location.hash='#home';return}if(tw.rc)delTx(tw.id)}
   pending=[r];const o=findPair(r);
   if(o){saveAsTransfer(0)}else savePending(0,true);
   S.month=(r.date||today()).slice(0,7);if(quiet)return true;location.hash='#home';
+  if(r.payCard){toast('Card payment saved: '+money(r.amt)+' to '+((acc(r.to)||{}).name||'card'));return}
   toast((r.kind==='inc'?'+':o?'':'−')+money(r.amt)+' EGP saved'+(o?' as transfer':r.merchant?' · '+r.merchant:''));
 }
 let dbg='';
@@ -439,7 +460,7 @@ function detail(k){const list=[...S.tx.values()].filter(t=>t.date&&t.date.starts
   const line=(n,v,cls)=>`<div class="row" style="cursor:default"><span>${n}</span><span class="a ${cls||''}">${v}</span></div>`;
   const accLine=(a,v,sub)=>`<button class="row" data-a2="${esc(a.id)}"><span style="display:flex;align-items:center;min-width:0">${logoOf(a)}${esc(a.name)}</span><span class="a ${v<0?'out':''}">${money(v)}</span>${sub?`<span class="m">${sub}</span>`:''}</button>`;
   const o=haveOwe();const H=S.profile.hold||[];let T='',B='',sum=null;
-  const inn=list.filter(t=>t.kind==='inc'),exp=list.filter(t=>t.kind==='exp');const si=inn.reduce((s,t)=>s+t.amt,0),se=exp.reduce((s,t)=>s+t.amt,0);
+  const inn=list.filter(isInc),exp=list.filter(t=>t.kind==='exp');const si=inn.reduce((s,t)=>s+t.amt,0),se=exp.reduce((s,t)=>s+t.amt,0);
   if(k==='have'){T='I have';B=S.profile.accounts.filter(a=>nowBal(a)>=0).map(a=>accLine(a,nowBal(a))).join('');sum=o.have}
   else if(k==='owe'){T='I owe this month';B=S.profile.accounts.filter(a=>nowBal(a)<0).map(a=>{const m=monthDue(a);return accLine(a,nowBal(a),m&&m.d?'Due '+esc(new Date(m.d+'T12:00').toLocaleDateString(LOC,{day:'numeric',month:'short'})):'')}).join('');sum=o.owe}
   else if(k==='total'){T='Total';B=line('I have',money(o.have),'in')+line('I owe this month','−'+money(o.owe),'out');sum=o.have-o.owe}
@@ -453,6 +474,7 @@ function detail(k){const list=[...S.tx.values()].filter(t=>t.date&&t.date.starts
   else if(k==='entries'){T='Entries';B=list.map(rowHTML).join('');sum=null}
   openSheet(el=>{el.innerHTML=`<h2 style="margin-top:4px">${T}</h2>${sum!=null?`<div class="big" style="font-size:40px;margin-top:4px;color:var(${sum<0?'--red':'--ink'})">${money(sum)}</div>`:''}<div class="panel" style="margin-top:12px">${B||'<div class="empty">Nothing here.</div>'}</div>`;
     el.querySelectorAll('[data-a2]').forEach(b=>b.onclick=()=>editAccount(b.dataset.a2));el.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>editHold(b.dataset.h));bindRows('#sheetBody')})}
+const isInc=t=>t.kind==='inc'&&!['card','loan'].includes((acc(t.acc)||{}).type);
 const todayExp=()=>{const d=today();return [...S.tx.values()].filter(t=>t.kind==='exp'&&t.date===d).sort((a,b)=>(b.ts||0)-(a.ts||0))};
 const spentToday=()=>todayExp().reduce((s,t)=>s+t.amt,0);
 let q='';
@@ -460,7 +482,7 @@ function renderHome(){
   const [y,m]=S.month.split('-').map(Number);
   const list=[...S.tx.values()].filter(t=>t.date&&t.date.startsWith(S.month)).sort((a,b)=>b.date.localeCompare(a.date)||(b.ts||0)-(a.ts||0));
   let out=0,inn=0;const by={};
-  for(const t of list){if(t.kind==='exp'){out+=t.amt;by[t.cat]=(by[t.cat]||0)+t.amt}else if(t.kind==='inc')inn+=t.amt}
+  for(const t of list){if(t.kind==='exp'){out+=t.amt;by[t.cat]=(by[t.cat]||0)+t.amt}else if(isInc(t))inn+=t.amt}
   const cats=Object.entries(by).sort((a,b)=>b[1]-a[1]);const max=cats.length?cats[0][1]:1;
   const ql=q.toLowerCase();
   const shown=ql?list.filter(t=>[t.merchant,t.note,(cat(t.cat)||{}).name,(acc(t.acc)||{}).name,String(t.amt)].join(' ').toLowerCase().includes(ql)):list;
@@ -598,7 +620,7 @@ function renderAccounts(){
 }
 function monthDue(a){const ps=planState(a);if(!ps)return null;const mo=today().slice(0,7);const d=planDues(a).find(x=>x.startsWith(mo));
   const paid=[...S.tx.values()].some(t=>t.kind==='trf'&&t.to===a.id&&t.date.startsWith(mo));return {d,due:d&&d>today()&&!paid&&balance(a)<0?Math.min(a.plan.mon,-balance(a)):0}}
-function cardLine(a){const o=Math.max(0,-balance(a)),L=+a.limit||0;return L?`<small>Limit ${money(L)} · Left ${money(Math.max(0,L-o))}</small>`:''}
+function cardLine(a){const o=Math.max(0,-balance(a)),L=+a.limit||0;const st=a.stmt&&a.stmt.due&&a.stmt.due>=today()&&o>0?`<small class="out">Pay ${money(Math.min(o,a.stmt.amt))} by ${new Date(a.stmt.due+'T12:00').toLocaleDateString(LOC,{day:'numeric',month:'short'})}</small>`:'';return (L?`<small>Limit ${money(L)} · Left ${money(Math.max(0,L-o))}</small>`:'')+st}
 const worth=()=>S.profile.accounts.reduce((t,a)=>t+balance(a),0)+savTot()+invTot();
 function haveOwe(){let have=0,owe=0;for(const a of S.profile.accounts){const b=nowBal(a);if(b>=0)have+=b;else owe-=b}return {have,owe}}
 function nowBal(a){const m=monthDue(a);return m?(m.due?-m.due:0):balance(a)}
@@ -827,7 +849,7 @@ const ARTS=['<div class="sc"><i class="glow"></i><span class="ob pop d1" style="
 '<div class="sc"><i class="glow"></i><span class="ob pop " style="left:20%;top:6%;width:58%"><img class="fl" src="img/3d/bar_chart.png" alt=""></span><span class="ob pop d1" style="left:62%;top:0%;width:30%"><img class="fl2" src="img/3d/money_with_wings.png" alt=""></span><span class="ob pop d2" style="left:4%;top:54%;width:24%"><img class="fl2" src="img/3d/coin.png" alt=""></span><span class="ob pop d3" style="left:68%;top:62%;width:16%"><img class="fl" src="img/3d/coin.png" alt=""></span></div>',
 '<div class="sc"><i class="glow"></i><span class="ob pop d1" style="left:4%;top:40%;width:32%"><img class="fl2" src="img/3d/shield.png" alt=""></span><span class="ob pop " style="left:26%;top:4%;width:52%"><img class="fl" src="img/3d/locked.png" alt=""></span><span class="ob pop d2" style="left:64%;top:52%;width:30%"><img class="fl2" src="img/3d/key.png" alt=""></span><span class="ob pop d3" style="left:70%;top:6%;width:18%"><img class="fl" src="img/3d/sparkles.png" alt=""></span></div>'];
 const HEADS=['Every bank SMS. Understood.','All your banks. One app.',"Today's spend at a glance.",'Private. Locked with Face ID.'];
-function splash(){if(sessionStorage.getItem('manny-sp')||matchMedia('(prefers-reduced-motion: reduce)').matches)return;try{sessionStorage.setItem('manny-sp','1')}catch(e){}
+function splash(){if(sessionStorage.getItem('manny-sp')||!window.matchMedia||matchMedia('(prefers-reduced-motion: reduce)').matches)return;try{sessionStorage.setItem('manny-sp','1')}catch(e){}
   const d=document.createElement('div');d.id='splash';d.innerHTML='<svg class="sm" viewBox="0 0 140 140"><path d="M28 108 V70 a17 17 0 0 1 34 0 V108 M62 108 V58 a19 19 0 0 1 38 0 V108" fill="none" stroke="#fff" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/><path d="M100 40 l12 -14 l6 18" fill="none" stroke="#9EF0C0" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg><div class="rise"><i><svg viewBox="0 0 24 24"><path d="M12 20V4M5 11l7-7 7 7"/></svg></i></div>';
   document.body.append(d);setTimeout(()=>d.classList.add('go'),700);setTimeout(()=>d.classList.add('up'),1150);setTimeout(()=>d.classList.add('out'),1600);setTimeout(()=>d.remove(),2000)}
 function intro(){let I=$('#intro');if(I)I.remove();I=document.createElement('div');I.id='intro';
