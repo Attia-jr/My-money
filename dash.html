@@ -135,7 +135,7 @@ async function load(uid){
   const [p, t, c, g] = await Promise.all([
     sb.from('profiles').select('data,updated_at').eq('user_id', uid).maybeSingle(),
     sb.from('tx').select('data').eq('user_id', uid).limit(100000),
-    sb.from('company_summary').select('company,data,updated_at').eq('user_id', uid),
+    sb.from('company_summary').select('company,data,updated_at,refresh_requested_at').eq('user_id', uid),
     sb.from('agents').select('slug,name,role,sort').eq('user_id', uid).order('sort')
   ]);
   D.agents = (g && g.data) || [];
@@ -144,6 +144,7 @@ async function load(uid){
   D.tx = (t.data || []).map(r => r.data).filter(Boolean);
   const row = (c.data || []).find(r => /dynamics/i.test(r.company));
   if(row && row.data && Object.keys(row.data).length){ D.co = row.data; D.coAt = row.updated_at; }
+  D.uid = uid; D.reqAt = row && row.refresh_requested_at;
   const parts = ['آخر حركة: ' + (D.tx.map(x => x.date).sort().pop() || '—')];
   if(D.coAt) parts.push('الشركة: ' + new Date(D.coAt).toLocaleDateString('ar-EG-u-nu-latn', {day:'numeric', month:'short'}));
   $('#upd').textContent = parts.join(' · ');
@@ -204,13 +205,13 @@ function render(){
   } else {
     if(!co){
       hero('DynamicsLink 2026', null, []);
-      $('#view').innerHTML = `<div class="card empty" style="margin-top:12px">أرقام الشركة لسه بتتسحب من Dynamics على اللابتوب، وهتظهر هنا لوحدها أول ما توصل.</div>`;
-      scene3d([], ''); return;
+      $('#view').innerHTML = refreshCard() + `<div class="card empty" style="margin-top:12px">أرقام الشركة لسه بتتسحب من Dynamics على اللابتوب، وهتظهر هنا لوحدها أول ما توصل.</div>`;
+      bindRefresh(); scene3d([], ''); return;
     }
     const k = co.kpi || {};
     hero(`صافي ربح ${esc(co.company || 'DynamicsLink')} ${co.year || ''}`, k.net_profit, [k.revenue != null ? `إيرادات ${short(k.revenue)}` : '', k.revenue ? `هامش ${Math.round(k.net_profit / k.revenue * 100)}%` : ''].filter(Boolean));
     const T = co.top_expenses || [], R = co.revenue_by || [], M = co.months || [];
-    $('#view').innerHTML = `
+    $('#view').innerHTML = refreshCard() + `
       <div class="grid" style="margin-top:12px">
         ${k.revenue != null ? kpi('الإيرادات', k.revenue, 'pos', '', 0) : ''}
         ${k.cost_of_sales != null ? kpi('تكلفة المبيعات', -k.cost_of_sales, 'neg', '', 60) : ''}
@@ -223,9 +224,38 @@ function render(){
       ${T.length ? `<h2>أكبر المصاريف</h2><div class="card list">${T.map(x => barRow(x.name, x.amount, T[0].amount, 'red')).join('')}</div>` : ''}
       ${R.length ? `<h2>الإيرادات جاية منين</h2><div class="card list">${R.map(x => barRow(x.name, x.amount, R[0].amount, 'green')).join('')}</div>` : ''}
       <p class="note">من دفاتر Dynamics (قراءة بس)، من غير حسابات جاري الشركاء. آخر تحديث ${esc(co.as_of || '')}.</p>`;
+    bindRefresh();
     scene3d(M.map(m => ({label: monthName(m.m), v: +m.net || 0, v2: +m.revenue || 0})), 'صافي الربح كل شهر بالـ 3D');
   }
   animateNumbers();
+}
+// ---------- refresh from Dynamics ----------
+// The button leaves a request in Supabase; a watcher on the laptop (VPN) picks it up within ~2 minutes,
+// pulls from Dynamics and pushes a new summary.
+const ago = t => { const m = Math.round((Date.now() - new Date(t)) / 60000); return m < 1 ? 'دلوقتي' : m < 60 ? `من ${m} دقيقة` : m < 1440 ? `من ${Math.round(m / 60)} ساعة` : new Date(t).toLocaleDateString('ar-EG-u-nu-latn', {day:'numeric', month:'short'}); };
+function refreshCard(){
+  const waiting = D.reqAt && (Date.now() - new Date(D.reqAt)) < 15 * 60000;
+  const st = D.refreshMsg || (waiting ? 'مستني اللابتوب يسحب من Dynamics…' : D.coAt ? `آخر تحديث ${ago(D.coAt)}` : '');
+  return `<div class="card" style="margin-top:12px;display:flex;align-items:center;justify-content:space-between;gap:10px"><span style="font-size:13px;color:var(--mute)" id="rfs">${esc(st)}</span><button class="ib" id="rf" ${waiting ? 'disabled' : ''}>⟳ تحديث من Dynamics</button></div>`;
+}
+function bindRefresh(){ const b = $('#rf'); if(b) b.onclick = requestRefresh; if(D.reqAt && !D.poll) watchRefresh(); }
+async function requestRefresh(){
+  $('#rf').disabled = true; D.refreshMsg = 'بطلب التحديث…'; $('#rfs').textContent = D.refreshMsg;
+  const {data, error} = await sb.rpc('request_company_refresh');
+  if(error || !data){ D.refreshMsg = 'مقدرتش أطلب التحديث، جرب تاني'; $('#rfs').textContent = D.refreshMsg; $('#rf').disabled = false; return; }
+  D.reqAt = data; D.refreshMsg = 'مستني اللابتوب يسحب من Dynamics…'; $('#rfs').textContent = D.refreshMsg; watchRefresh();
+}
+function watchRefresh(){
+  const since = new Date(D.reqAt).getTime(), until = since + 6 * 60000;
+  clearInterval(D.poll);
+  D.poll = setInterval(async () => {
+    const {data} = await sb.from('company_summary').select('data,updated_at,refresh_requested_at').eq('user_id', D.uid);
+    const row = (data || [])[0];
+    if(row && new Date(row.updated_at).getTime() > since){ clearInterval(D.poll); D.poll = null; D.co = row.data; D.coAt = row.updated_at; D.reqAt = null; D.refreshMsg = 'اتحدث دلوقتي ✓'; render(); return; }
+    if(Date.now() > until){ clearInterval(D.poll); D.poll = null; D.reqAt = null;
+      D.refreshMsg = row && row.refresh_requested_at ? 'اللابتوب مردش. لازم يكون مفتوح وعلى الـ VPN، وهيسحب أول ما يفتح.' : 'اللابتوب استلم الطلب بس Dynamics مردش (الـ VPN؟).';
+      if(D.view === 'co') render(); }
+  }, 15000);
 }
 const monthName = m => { const i = +(String(m).slice(5, 7)) - 1; return AR_M[i] || m; };
 function debtsCard(P){

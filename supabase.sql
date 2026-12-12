@@ -109,3 +109,28 @@ drop policy if exists "own agents" on public.agents;
 create policy "own agents" on public.agents for all to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
 revoke all on public.agents from anon;
 grant select, insert, update, delete on public.agents to authenticated;
+
+-- Refresh button (dash.html): the owner requests a pull; the laptop watcher takes the request with its push token
+alter table public.company_summary add column if not exists refresh_requested_at timestamptz;
+grant select (refresh_requested_at) on public.company_summary to authenticated;
+create or replace function public.request_company_refresh()
+returns timestamptz language plpgsql security definer set search_path = public as $$
+declare t timestamptz := now();
+begin
+  update company_summary set refresh_requested_at = t where user_id = auth.uid();
+  if not found then return null; end if;
+  return t;
+end $$;
+revoke all on function public.request_company_refresh() from public, anon;
+grant execute on function public.request_company_refresh() to authenticated;
+create or replace function public.take_company_refresh(token text)
+returns boolean language plpgsql security definer set search_path = public as $$
+declare hit boolean;
+begin
+  update company_summary set refresh_requested_at = null
+   where push_token = regexp_replace(lower(coalesce(token, '')), '[^0-9a-f]', '', 'g') and refresh_requested_at is not null
+   returning true into hit;
+  return coalesce(hit, false);
+end $$;
+revoke all on function public.take_company_refresh(text) from public;
+grant execute on function public.take_company_refresh(text) to anon, authenticated;
