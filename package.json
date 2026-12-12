@@ -1,0 +1,8 @@
+{
+  "name": "manny",
+  "private": true,
+  "description": "Static PWA; this file only lists the dependency of api/agent.js for Vercel.",
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1"
+  }
+}

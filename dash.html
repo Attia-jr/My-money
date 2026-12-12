@@ -16,7 +16,7 @@
 @font-face{font-family:Manny;src:url(fonts/manny.woff2) format('woff2');font-display:swap}
 :root{--bg:#0b0c1d;--card:rgba(255,255,255,.055);--line:rgba(255,255,255,.09);--ink:#eef0ff;--mute:#9b9ebd;--green:#5ee0a0;--red:#ff6b7d;--blue:#6d8bff;--violet:#a173ff;--amber:#ffc35c}
 *{box-sizing:border-box}
-html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;-webkit-font-smoothing:antialiased}
+html,body{margin:0;overflow-x:hidden;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;-webkit-font-smoothing:antialiased}
 body{min-height:100vh;padding:env(safe-area-inset-top) 0 calc(24px + env(safe-area-inset-bottom));background:radial-gradient(120% 60% at 100% 0,#2a1d6b 0,transparent 60%),radial-gradient(90% 50% at 0 10%,#14306e 0,transparent 55%),var(--bg);background-attachment:fixed}
 .wrap{max-width:760px;margin:0 auto;padding:0 16px}
 header{display:flex;align-items:center;justify-content:space-between;padding:14px 0 6px}
@@ -59,6 +59,20 @@ h2{font-size:15px;margin:22px 0 10px;color:var(--mute);font-weight:600}
 #login input{width:100%;margin-bottom:10px;padding:13px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit}
 #login button{width:100%;padding:13px;border:0;border-radius:12px;background:linear-gradient(135deg,#3b5bfd,#7b2ff7);color:#fff;font:inherit;font-weight:700;cursor:pointer}
 #login .err{color:var(--red);min-height:22px;font-size:13px}
+.agents{display:grid;gap:10px;margin-top:12px}
+.agent{display:flex;gap:12px;align-items:center;text-align:start;width:100%;color:var(--ink);font:inherit;cursor:pointer}
+.agent .orb{flex:none;width:42px;height:42px;border-radius:50%;background:radial-gradient(circle at 30% 30%,#fff8,transparent 40%),linear-gradient(135deg,var(--c1),var(--c2));box-shadow:0 0 18px var(--c2)}
+.agent b{display:block}.agent small{color:var(--mute)}
+.chat{display:flex;flex-direction:column;gap:8px;margin-top:12px;min-height:40vh}
+.msg{max-width:88%;padding:10px 13px;border-radius:16px;white-space:pre-wrap;word-wrap:break-word;line-height:1.55}
+.msg.u{align-self:flex-start;background:linear-gradient(135deg,#3b5bfd,#7b2ff7);color:#fff;border-end-start-radius:4px}
+.msg.a{align-self:flex-end;background:var(--card);border:1px solid var(--line);border-end-end-radius:4px}
+.msg.a:empty::after{content:'…';animation:blink 1s infinite}@keyframes blink{50%{opacity:.3}}
+.composer{position:sticky;bottom:0;display:flex;gap:8px;padding:10px 0 calc(8px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 30%)}
+.composer textarea{flex:1;resize:none;min-height:46px;max-height:140px;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:#14152b;color:var(--ink);font:inherit}
+.composer button{border:0;border-radius:14px;padding:0 16px;background:linear-gradient(135deg,#3b5bfd,#7b2ff7);color:#fff;font:inherit;font-weight:700}
+.chatbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;font-size:13px;color:var(--mute)}
+.chatbar label{display:flex;gap:6px;align-items:center}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){.card{animation:none;opacity:1;transform:none}.bar span{transition:none}}
 </style>
@@ -80,7 +94,7 @@ h2{font-size:15px;margin:22px 0 10px;color:var(--mute);font-weight:600}
   <div id="stage" aria-hidden="true"><div class="cap"><span id="capL"></span><span>اسحب عشان تلف</span></div></div>
   <div class="wrap">
     <div class="hero"><div class="lbl" id="heroL"></div><div class="big amt" id="heroV">—</div><div class="sub" id="heroS"></div></div>
-    <div class="seg" role="group"><button data-v="me" aria-pressed="true">فلوسي</button><button data-v="co" aria-pressed="false">DynamicsLink</button></div>
+    <div class="seg" role="group"><button data-v="me" aria-pressed="true">فلوسي</button><button data-v="co" aria-pressed="false">DynamicsLink</button><button data-v="ag" aria-pressed="false">الإيجنتس</button></div>
     <main id="view"></main>
   </div>
 </div>
@@ -118,11 +132,13 @@ document.querySelectorAll('.seg button').forEach(b => b.onclick = () => {
 });
 
 async function load(uid){
-  const [p, t, c] = await Promise.all([
+  const [p, t, c, g] = await Promise.all([
     sb.from('profiles').select('data,updated_at').eq('user_id', uid).maybeSingle(),
     sb.from('tx').select('data').eq('user_id', uid).limit(100000),
-    sb.from('company_summary').select('company,data,updated_at').eq('user_id', uid)
+    sb.from('company_summary').select('company,data,updated_at').eq('user_id', uid),
+    sb.from('agents').select('slug,name,role,sort').eq('user_id', uid).order('sort')
   ]);
+  D.agents = (g && g.data) || [];
   if(p.error || t.error){ $('#upd').textContent = 'مش قادر أحمّل الداتا، جرب تاني'; return; }
   D.profile = (p.data && p.data.data) || {accounts:[], cats:[]};
   D.tx = (t.data || []).map(r => r.data).filter(Boolean);
@@ -162,6 +178,7 @@ const barRow = (name, v, max, cls = '', sub = '') => `<div class="r"><span>${esc
 function render(){
   if(!D.profile) return;
   const P = personal(), co = D.co;
+  if(D.view === 'ag') return renderAgents();
   if(D.view === 'me'){
     const me = (co && co.me) || {};
     const inc = (+me.salary_month || 0) + (+me.draws_month_avg || 0);
@@ -234,6 +251,65 @@ function animateNumbers(){
   requestAnimationFrame(() => setTimeout(() => document.querySelectorAll('.bar span[data-w]').forEach(s => s.style.width = s.dataset.w + '%'), 80));
 }
 
+// ---------- agents ----------
+const PAL = [['#6d8bff','#a173ff'],['#3fd08a','#1f9e8f'],['#ffc35c','#ff7a59'],['#ff6b9a','#a173ff'],['#5ad1ff','#3b5bfd'],['#c08bff','#ff6bd6'],['#9be15d','#00b09b'],['#ff9a6b','#ff4d6d']];
+const pal = i => PAL[i % PAL.length];
+function renderAgents(){
+  if(D.chat) return renderChat();
+  hero('الإيجنتس بتوعك', null, [D.agents.length ? `${D.agents.length} إيجنت` : '']);
+  $('#heroV').textContent = '';
+  $('#view').innerHTML = D.agents.length
+    ? `<div class="agents">${D.agents.map((a, i) => `<button class="card agent" data-ag="${esc(a.slug)}" style="animation-delay:${i * 50}ms;--c1:${pal(i)[0]};--c2:${pal(i)[1]}"><span class="orb"></span><span><b>${esc(a.name)}</b><small>${esc(a.role)}</small></span></button>`).join('')}</div>`
+    : `<div class="card empty" style="margin-top:12px">لسه مفيش إيجنتس متضافة. هتظهر هنا أول ما تتنقل من مشروع الشركة.</div>`;
+  document.querySelectorAll('[data-ag]').forEach(b => b.onclick = () => { D.chat = b.dataset.ag; render(); scrollTo(0, document.body.scrollHeight); });
+  scene3d(D.agents.map((a, i) => ({label: a.name, orb: pal(i)})), 'الإيجنتس');
+}
+const chatKey = s => 'manny-agent-' + s;
+const history = s => { try { return JSON.parse(localStorage.getItem(chatKey(s)) || '[]'); } catch(e){ return []; } };
+function renderChat(){
+  const i = D.agents.findIndex(a => a.slug === D.chat), a = D.agents[i];
+  if(!a){ D.chat = null; return renderAgents(); }
+  hero(a.name, null, [a.role]); $('#heroV').textContent = '';
+  const H = history(a.slug);
+  $('#view').innerHTML = `<div class="chatbar"><button class="ib" id="back">→ كل الإيجنتس</button><label><input type="checkbox" id="ctx" ${localStorage.getItem('manny-agent-ctx') === '0' ? '' : 'checked'}> ابعتله ملخص فلوسي</label><button class="ib" id="clr">مسح</button></div>
+    <div class="chat" id="chat">${H.map(m => `<div class="msg ${m.role === 'user' ? 'u' : 'a'}">${esc(m.content)}</div>`).join('') || `<div class="empty">ابدأ كلام مع ${esc(a.name)}</div>`}</div>
+    <form class="composer" id="cf"><textarea id="ct" rows="1" placeholder="اكتب رسالتك…"></textarea><button>ابعت</button></form>`;
+  $('#back').onclick = () => { D.chat = null; render(); };
+  $('#clr').onclick = () => { localStorage.removeItem(chatKey(a.slug)); render(); };
+  $('#ctx').onchange = e => localStorage.setItem('manny-agent-ctx', e.target.checked ? '1' : '0');
+  const ta = $('#ct'); ta.oninput = () => { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 'px'; };
+  ta.onkeydown = e => { if(e.key === 'Enter' && !e.shiftKey && matchMedia('(pointer:fine)').matches){ e.preventDefault(); $('#cf').requestSubmit(); } };
+  $('#cf').onsubmit = e => { e.preventDefault(); send(a, ta.value.trim()); };
+  scene3d([{label: a.name, orb: pal(i), big: true}], a.name);
+}
+function financeContext(){
+  const P = personal(), co = D.co, k = (co && co.kpi) || {};
+  const L = [`Personal (EGP): in banks/cash ${money(P.have)}, debts ${money(P.owe)}, monthly installments ${money(P.monthly)}, spent this month ${money(P.spent)}.`,
+    'Accounts: ' + P.accs.map(a => `${a.name} ${money(a.bal)}`).join(', ')];
+  if(co) L.push(`${co.company} ${co.year} (as of ${co.as_of}): revenue ${money(k.revenue)}, net profit ${money(k.net_profit)}, opex ${money(k.opex)}, cash ${money(k.cash_bank)}.`);
+  return L.join('\n');
+}
+async function send(a, text){
+  if(!text || D.busy) return;
+  D.busy = true;
+  const H = history(a.slug); H.push({role:'user', content:text});
+  localStorage.setItem(chatKey(a.slug), JSON.stringify(H));
+  renderChat();
+  const box = $('#chat'); const out = document.createElement('div'); out.className = 'msg a'; box.appendChild(out);
+  scrollTo(0, document.body.scrollHeight);
+  let reply = '';
+  try {
+    const {data:{session}} = await sb.auth.getSession();
+    const r = await fetch('api/agent', {method:'POST', headers:{'content-type':'application/json', authorization:'Bearer ' + session.access_token, apikey:C.key},
+      body: JSON.stringify({agent:a.slug, messages:H, context: $('#ctx') && $('#ctx').checked ? financeContext() : ''})});
+    if(!r.ok){ const j = await r.json().catch(() => ({})); reply = j.error === 'not-configured' ? 'الإيجنتس لسه مستنية مفتاح Anthropic API في Vercel.' : j.error === 'sign-in' ? 'سجل دخول تاني.' : 'حصلت مشكلة، جرب تاني.'; out.textContent = reply; }
+    else { const rd = r.body.getReader(), dec = new TextDecoder();
+      for(;;){ const {done, value} = await rd.read(); if(done) break; reply += dec.decode(value, {stream:true}); out.textContent = reply; if(innerHeight + scrollY > document.body.scrollHeight - 160) scrollTo(0, document.body.scrollHeight); } }
+  } catch(e){ reply = reply || 'مفيش اتصال.'; out.textContent = reply; }
+  if(reply){ H.push({role:'assistant', content:reply}); localStorage.setItem(chatKey(a.slug), JSON.stringify(H.slice(-60))); }
+  D.busy = false;
+}
+
 // ---------- 3D ----------
 let R3 = null;
 function initThree(){
@@ -279,21 +355,31 @@ function initThree(){
     world.rotation.y = rotY;
     coin.rotation.y += dt * 1.6; coin.position.y = 3.4 + Math.sin(now / 700) * .15;
     pts.rotation.y -= dt * .03;
-    for(const b of bars.children){ if(b.userData.h != null){ b.userData.k = Math.min(1, (b.userData.k || 0) + dt * 1.4); const e = 1 - Math.pow(1 - b.userData.k, 3); const h = Math.max(.02, b.userData.h * e); b.scale.y = h; b.position.y = h / 2; } }
+    for(const b of bars.children){ if(b.userData.h != null){ b.userData.k = Math.min(1, (b.userData.k || 0) + dt * 1.4); const e = 1 - Math.pow(1 - b.userData.k, 3); const h = Math.max(.02, b.userData.h * e); if(b.userData.orb){ b.scale.setScalar(Math.max(.02, e)); b.position.y = b.userData.base + Math.sin(now / 600 + b.userData.ph) * .18; continue; } b.scale.y = h; b.position.y = h / 2; } }
     renderer.render(scene, cam); requestAnimationFrame(loop);
   };
   requestAnimationFrame(loop);
-  return {bars};
+  return {bars, coin};
 }
 function scene3d(series, cap, soft){
   $('#capL').textContent = cap;
   if(!R3) R3 = initThree();
   if(!R3) return;
+  R3.coin.visible = !(series[0] && series[0].orb);
   const g = R3.bars; while(g.children.length){ const c = g.children.pop(); c.geometry.dispose(); c.material.dispose(); }
   if(!series.length) return;
   const f = x => soft ? Math.sqrt(Math.abs(x)) : Math.abs(x);
   const max = Math.max(1, ...series.map(s => Math.max(f(s.v), f(s.v2 || 0))));
   const n = series.length, R = n <= 4 ? 2.2 : 4.2, geo = () => new THREE.BoxGeometry(n > 8 ? .42 : .6, 1, n > 8 ? .42 : .6);
+  if(series[0].orb){
+    series.forEach((s, i) => {
+      const a = (i / n) * Math.PI * 2, r = s.big ? 0 : (n <= 4 ? 2.4 : 3.6);
+      const m = new THREE.Mesh(new THREE.SphereGeometry(s.big ? 1.3 : .55, 40, 24), new THREE.MeshStandardMaterial({color:new THREE.Color(s.orb[0]), emissive:new THREE.Color(s.orb[1]), emissiveIntensity:.55, metalness:.2, roughness:.25}));
+      m.position.set(Math.cos(a) * r, 0, Math.sin(a) * r);
+      m.userData = {h: 1, k: -i * .08, orb: true, ph: i, base: s.big ? 1.9 : 1.2}; g.add(m);
+    });
+    return;
+  }
   series.forEach((s, i) => {
     const a = (i / n) * Math.PI * 2, x = Math.cos(a) * R, z = Math.sin(a) * R;
     const add = (v, col, off, op = 1) => {
