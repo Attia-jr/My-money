@@ -1,6 +1,6 @@
 // Keeps the app opening fast and offline. Always tries the network first for the page itself.
-const C = 'manny-v6';
-const FILES = ['./', 'index.html', 'config.js', 'vendor/supabase.js', 'manifest.webmanifest', 'icons/icon-192.png', 'fonts/manny-logo.woff2', 'icons/mark.svg', 'i18n.js', 'demo.json', 'img/3d/mobile_phone.png'];
+const C = 'manny-v7';
+const FILES = ['./', 'index.html', 'config.js', 'vendor/supabase.js', 'manifest.webmanifest', 'icons/icon-192.png', 'fonts/manny-logo.woff2', 'icons/mark.svg', 'i18n.js', 'demo.json', 'img/3d/mobile_phone.png', 'dash.html', 'vendor/three/three.module.min.js', 'vendor/three/three.core.min.js', 'img/3d/bar_chart.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(C).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== C).map(x => caches.delete(x))))); self.clients.claim(); });
 self.addEventListener('fetch', e => {
