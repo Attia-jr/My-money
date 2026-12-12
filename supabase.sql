@@ -64,3 +64,31 @@ grant usage on schema public to anon, authenticated;
 grant select, insert, update, delete on public.profiles, public.tx to authenticated;
 grant select, delete on public.inbox to authenticated;
 grant usage, select on sequence public.inbox_id_seq to authenticated;
+
+-- Dashboard (dash.html): company summary pushed daily from the laptop, readable only by its owner
+create table if not exists public.company_summary (
+  user_id uuid not null references auth.users(id) on delete cascade default auth.uid(),
+  company text not null,
+  data jsonb not null default '{}'::jsonb,
+  push_token text not null unique default encode(gen_random_bytes(18), 'hex'),
+  updated_at timestamptz not null default now(),
+  primary key (user_id, company)
+);
+alter table public.company_summary enable row level security;
+drop policy if exists "own company summary" on public.company_summary;
+create policy "own company summary" on public.company_summary for select to authenticated using (user_id = auth.uid());
+revoke all on public.company_summary from anon, authenticated;
+grant select (user_id, company, data, updated_at) on public.company_summary to authenticated;
+
+-- the laptop's daily job calls this with the push token; it can only replace that one summary
+create or replace function public.put_company_summary(token text, payload jsonb)
+returns text language plpgsql security definer set search_path = public, extensions as $$
+begin
+  if payload is null or jsonb_typeof(payload) <> 'object' or length(payload::text) > 500000 then return 'bad payload'; end if;
+  update company_summary set data = payload, updated_at = now()
+   where push_token = regexp_replace(lower(coalesce(token, '')), '[^0-9a-f]', '', 'g');
+  if not found then return 'unknown token'; end if;
+  return 'saved';
+end $$;
+revoke all on function public.put_company_summary(text, jsonb) from public;
+grant execute on function public.put_company_summary(text, jsonb) to anon, authenticated;
