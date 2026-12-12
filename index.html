@@ -336,6 +336,12 @@ function parseSMS(raw){
   const isStmt=/statement|minimum (?:payment |amount )?due|min(?:imum)?\.? due|المبلغ المستحق|الحد الأدنى|الحد الادنى|كشف حساب|مستحق السداد/i.test(t)&&!/(?:payment|سداد).{0,40}(?:received|استلام)|تم خصم|debited|charged/i.test(t);
   const isRc=/شحن رصيد|تم شحن|recharged?|top.?up/i.test(t)&&!/بطاقة|card|حساب|account/i.test(t);
   if(isRc&&finds.length){amt=finds[0].v;if(finds[1])bal=finds[1].v}else for(const f of finds){const before=t.slice(Math.max(0,f.i-30),f.i);if(/bal|رصيد|available|متاح/i.test(before)){if(bal==null)bal=f.v}else if(amt==null)amt=f.v}
+  // foreign-currency card charges (e.g. "charged USD 107.31 at ..."): convert with today's rate; the EGP figure in these is the limit
+  let fxIn=null;
+  if(amt==null){const FC='(USD|EUR|SAR|AED|GBP|KWD|US\\$|\\$|€|£)';const fm=t.match(new RegExp(FC+'\\s*'+NUM,'i'));const fm2=fm?null:t.match(new RegExp(NUM+'\\s*(USD|EUR|SAR|AED|GBP|KWD|دولار|يورو|ريال|درهم)','i'));
+    const code0=fm?fm[1]:fm2&&fm2[2],v=fm?fm[2]:fm2&&fm2[1];
+    if(code0&&v){const code={'US$':'USD','$':'USD','€':'EUR','£':'GBP','دولار':'USD','يورو':'EUR','ريال':'SAR','درهم':'AED'}[code0]||code0.toUpperCase();const rate=+(px().fx||{})[code];const n=parseFloat(String(v).replace(/,/g,''));
+      if(rate>0&&n>0){amt=Math.round(n*rate*100)/100;fxIn={code,v:n,rate}}}}
   if(amt==null){const m=t.match(/(?:amount(?: of)?|value|بمبلغ|مبلغ|قيمة)\s*:?\s*([\d,]+(?:\.\d+)?)/i);if(m)amt=parseFloat(m[1].replace(/,/g,''))}
   if(isStmt&&finds.length){const sb=t.match(/(?:statement balance|total (?:amount )?due|outstanding|المبلغ المستحق|إجمالي المستحق|اجمالي المستحق|الرصيد المستحق)[^\d]{0,25}([\d,]+(?:\.\d+)?)/i);amt=sb?parseFloat(sb[1].replace(/,/g,'')):finds[0].v;bal=null}
   if(amt==null||!(amt>0))return null;
@@ -394,6 +400,10 @@ function parseSMS(raw){
     if(lo)accId2=lo.id;else if(bank){newLoan={id:'auto'+bn.replace(/\W/g,''),name:bank,type:'loan',opening:0,keys:bank};if(plan.inst>0)newLoan.plan={mon:plan.inst,n:Math.max(1,Math.ceil(amt/plan.inst-0.05)),day:Math.min(28,+plan.first.slice(8,10)||1),set:today()};accId2=newLoan.id}}
   const r={id:uid(),date,amt,kind,acc:accId2||accId,to,cat:catId,merchant,note:bank?bank+(l4?' ••'+l4:''):'',src:'sms',h:strHash(full),bal,raw:raw.trim()};
   if(plan)r.plan=plan;if(newAcc&&!acc(newAcc.id))r.newAcc=newAcc;else if(newLoan&&!acc(newLoan.id))r.newAcc=newLoan;if(learnL4)r.learn=learnL4;if(isRc){r.rc=true;r.bal=null}if(payCard){r.payCard=true;r.note='Card payment'}
+  if(fxIn){r.fx=fxIn;let how='estimate';const ca=acc(r.acc);
+    // a card SMS that gives the available limit tells us what the bank really took in EGP (fees included)
+    if(ca&&ca.type==='card'&&+ca.limit>0&&bal!=null){const real=Math.round(((+ca.limit-bal)-Math.max(0,-balance(ca)))*100)/100;if(real>=amt*0.95&&real<=amt*1.15){r.amt=real;how='from your available limit'}}
+    r.note=(r.note?r.note+' · ':'')+fxIn.code+' '+fxIn.v+' ≈ '+money(r.amt)+' EGP ('+how+')'}
   if(isStmt){let due='';const dd=t.match(/(?:due date|due on|due by|payment due|تاريخ الاستحقاق|يستحق في|قبل)[^\d]{0,15}(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})/i);if(dd){let y=+dd[3];if(y<100)y+=2000;due=`${y}-${pad(dd[2])}-${pad(dd[1])}`}
     const card=(acc(r.acc)||{}).type==='card'?r.acc:((S.profile.accounts.find(a=>a.type==='card'&&ofBank(a))||S.profile.accounts.find(a=>a.type==='card'))||{}).id;return {stmt:true,amt,due,acc:card||'',h:r.h,raw:r.raw}}
   return r;
