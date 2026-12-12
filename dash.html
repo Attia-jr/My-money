@@ -94,7 +94,7 @@ h2{font-size:15px;margin:22px 0 10px;color:var(--mute);font-weight:600}
   <div id="stage" aria-hidden="true"><div class="cap"><span id="capL"></span><span>اسحب عشان تلف</span></div></div>
   <div class="wrap">
     <div class="hero"><div class="lbl" id="heroL"></div><div class="big amt" id="heroV">—</div><div class="sub" id="heroS"></div></div>
-    <div class="seg" role="group"><button data-v="me" aria-pressed="true">فلوسي</button><button data-v="co" aria-pressed="false">DynamicsLink</button><button data-v="ag" aria-pressed="false">الإيجنتس</button></div>
+    <div class="seg" role="group"><button data-v="me" aria-pressed="true">فلوسي</button><button data-v="co" aria-pressed="false">DynamicsLink</button><button data-v="ag" aria-pressed="false" hidden>الإيجنتس</button></div>
     <main id="view"></main>
   </div>
 </div>
@@ -148,6 +148,8 @@ async function load(uid){
   if(D.coAt) parts.push('الشركة: ' + new Date(D.coAt).toLocaleDateString('ar-EG-u-nu-latn', {day:'numeric', month:'short'}));
   $('#upd').textContent = parts.join(' · ');
   render();
+  // Agents tab shows only once the chat service has its API key
+  fetch('api/agent').then(r => r.json()).then(j => { if(j && j.ready) document.querySelector('[data-v=ag]').hidden = false; }).catch(() => {});
 }
 
 // ---------- personal math (same rules as Manny) ----------
