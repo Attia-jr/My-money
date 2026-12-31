@@ -148,7 +148,8 @@ async function load(uid){
   const parts = ['آخر حركة: ' + (D.tx.map(x => x.date).sort().pop() || '—')];
   if(D.coAt) parts.push('الشركة: ' + new Date(D.coAt).toLocaleDateString('ar-EG-u-nu-latn', {day:'numeric', month:'short'}));
   $('#upd').textContent = parts.join(' · ');
-  render();
+  // Manny's company card opens this tab directly
+  if(location.hash === '#co' && !D.opened){ D.opened = true; document.querySelector('[data-v=co]').click(); } else render();
   // Agents tab shows only once the chat service has its API key
   fetch('api/agent').then(r => r.json()).then(j => { if(j && j.ready) document.querySelector('[data-v=ag]').hidden = false; }).catch(() => {});
 }
@@ -156,9 +157,9 @@ async function load(uid){
 // ---------- personal math (same rules as Manny) ----------
 function balance(a){ let b = +a.opening || 0; for(const t of D.tx){ if(t.acc === a.id) b += t.kind === 'inc' ? t.amt : -t.amt; if(t.kind === 'trf' && t.to === a.id) b += t.amt; } return b; }
 function personal(){
-  const A = D.profile.accounts || [];
+  const A = (D.profile.accounts || []).filter(a => a.id !== 'dynamics'); // company mirror account stays out of personal numbers
   const accs = A.map(a => ({...a, bal: balance(a)}));
-  const liquid = accs.filter(a => ['cash','bank','wallet'].includes(a.type) && a.id !== 'dynamics'); // company mirror account, would count twice
+  const liquid = accs.filter(a => ['cash','bank','wallet'].includes(a.type));
   const debts = accs.filter(a => ['loan','card'].includes(a.type) && a.bal < 0);
   const have = liquid.reduce((s, a) => s + a.bal, 0);
   const owe = debts.reduce((s, a) => s - a.bal, 0);
@@ -223,11 +224,25 @@ function render(){
       ${M.length ? `<h2>كل شهر</h2><div class="card list">${M.map(m => barRow(monthName(m.m), m.net, Math.max(1, ...M.map(x => Math.abs(x.net || 0))), m.net < 0 ? 'red' : 'green', `· إيراد ${short(m.revenue || 0)}`)).join('')}</div>` : ''}
       ${T.length ? `<h2>أكبر المصاريف</h2><div class="card list">${T.map(x => barRow(x.name, x.amount, T[0].amount, 'red')).join('')}</div>` : ''}
       ${R.length ? `<h2>الإيرادات جاية منين</h2><div class="card list">${R.map(x => barRow(x.name, x.amount, R[0].amount, 'green')).join('')}</div>` : ''}
+      ${movesHTML(co.new_entries)}
       <p class="note">من دفاتر Dynamics (قراءة بس)، من غير حسابات جاري الشركاء. آخر تحديث ${esc(co.as_of || '')}.</p>`;
     bindRefresh();
     scene3d(M.map(m => ({label: monthName(m.m), v: +m.net || 0, v2: +m.revenue || 0})), 'صافي الربح كل شهر بالـ 3D');
   }
   animateNumbers();
+}
+// ---------- company movements (shown here only, never added to Manny's daily entries) ----------
+const dayName = d => d ? new Date(d + 'T12:00').toLocaleDateString('ar-EG-u-nu-latn', {day:'numeric', month:'short'}) : '';
+// a journal entry has two sides or more: keep one line for each document, with its biggest amount
+function byDoc(L){ const m = new Map(); for(const e of L || []){ const v = Math.max(+e.debit || 0, +e.credit || 0), o = m.get(e.doc); if(!o || v > o.v) m.set(e.doc, {...e, v}); } return [...m.values()].sort((a, b) => String(b.date).localeCompare(String(a.date)) || b.v - a.v); }
+const moveRow = (name, e) => `<div class="r"><span><bdi>${esc(name)}</bdi> <small style="color:var(--mute)">· ${esc(dayName(e.date))}</small></span><span class="v">${money(e.v)}</span></div>`;
+function mineName(d){ const t = String(d || ''); for(const [re, n] of [[/social/i, 'خصم تأمينات'], [/tax/i, 'خصم ضريبة'], [/bou?n/i, 'حافز'], [/transport/i, 'انتقالات'], [/salary/i, 'مرتب']]) if(re.test(t)) return n; return /-\s*\w{3}\.\d{4}\s*$/.test(t) ? 'صافي المرتب اللي اتحوّل' : t; }
+function movesHTML(n){
+  if(!n) return '';
+  const mine = byDoc(n.my_salary), part = byDoc(n.partner_210033), top = byDoc(n.top);
+  return (mine.length || part.length ? `<h2>حركاتك في الشركة</h2><div class="card list">${part.map(e => moveRow(e.desc || 'جاري الشريك', e)).join('')}${mine.map(e => moveRow(mineName(e.desc), e)).join('')}</div>` : '')
+    + (top.length ? `<h2>أكبر الحركات الجديدة</h2><div class="card list">${top.map(e => moveRow(e.desc || e.account, e)).join('')}</div>` : '')
+    + (mine.length || part.length || top.length ? '<p class="note">الحركات دي للعرض بس، ومش محسوبة في فلوسك.</p>' : '');
 }
 // ---------- refresh from Dynamics ----------
 // The button leaves a request in Supabase; a watcher on the laptop (VPN) picks it up within ~2 minutes,

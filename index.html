@@ -774,7 +774,7 @@ const counted=a=>a.id!=='dynamics';
 const daily=t=>t.kind==='trf'||t.acc!=='dynamics';
 function coEntries(a){if(counted(a))return '';const L=[...S.tx.values()].filter(t=>t.date&&(t.acc===a.id||t.to===a.id)).sort((x,y)=>y.date.localeCompare(x.date)||(y.ts||0)-(x.ts||0));
   let h='',last='';for(const t of L){if(t.date!==last){last=t.date;h+=`${h?'</div>':''}<div class="day">${new Date(t.date+'T12:00').toLocaleDateString(LOC,{day:'numeric',month:'short',year:'numeric'})}</div><div class="panel">`}h+=rowHTML(t)}
-  return `<h2 style="margin-top:4px">${esc(a.name)}</h2><h2>Entries</h2><div id="coList" style="max-height:55vh;overflow:auto">${h?h+'</div>':'<div class="empty">Nothing here.</div>'}</div>`}
+  return `<h2 style="margin-top:4px">${esc(a.name)}</h2><h2>Entries</h2><div id="coList" style="max-height:55vh;overflow:auto">${h?h+'</div>':'<a class="btn" href="dash.html#co" style="display:block;text-align:center;text-decoration:none">'+L2('Company movements','حركات الشركة')+'</a>'}</div>`}
 function haveOwe(){let have=0,owe=0;for(const a of S.profile.accounts.filter(counted)){const b=nowBal(a);if(b>=0)have+=b;else owe-=b}return {have,owe}}
 function nowBal(a){const m=monthDue(a);return m?(m.due?-m.due:0):balance(a)}
 function planLine(a){const ps=planState(a);if(!ps)return '';const m=monthDue(a);const dd=x=>esc(new Date(x+'T12:00').toLocaleDateString(LOC,{day:'numeric',month:'short'}));
