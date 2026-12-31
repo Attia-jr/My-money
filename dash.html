@@ -165,7 +165,7 @@ function personal(){
   const monthly = accs.filter(a => a.type === 'loan' && a.plan && a.bal < 0).reduce((s, a) => s + Math.min(+a.plan.mon || 0, -a.bal), 0);
   const ym = new Date().toISOString().slice(0, 7);
   const accType = id => (A.find(a => a.id === id) || {}).type;
-  const mon = D.tx.filter(t => (t.date || '').startsWith(ym));
+  const mon = D.tx.filter(t => (t.date || '').startsWith(ym) && t.acc !== 'dynamics'); // company entries are not my daily spending or income
   const spent = mon.filter(t => t.kind === 'exp').reduce((s, t) => s + t.amt, 0);
   const income = mon.filter(t => t.kind === 'inc' && !['card','loan'].includes(accType(t.acc))).reduce((s, t) => s + t.amt, 0);
   const by = {}; for(const t of mon) if(t.kind === 'exp') by[t.cat || 'other'] = (by[t.cat || 'other'] || 0) + t.amt;
