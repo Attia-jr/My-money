@@ -159,7 +159,7 @@ function balance(a){ let b = +a.opening || 0; for(const t of D.tx){ if(t.acc ===
 function personal(){
   const A = (D.profile.accounts || []).filter(a => a.id !== 'dynamics'); // company mirror account stays out of personal numbers
   const accs = A.map(a => ({...a, bal: balance(a)}));
-  const liquid = accs.filter(a => ['cash','bank','wallet'].includes(a.type));
+  const liquid = accs.filter(a => ['bank','wallet'].includes(a.type)); // cash is not counted
   const debts = accs.filter(a => ['loan','card'].includes(a.type) && a.bal < 0);
   const have = liquid.reduce((s, a) => s + a.bal, 0);
   const owe = debts.reduce((s, a) => s - a.bal, 0);
@@ -190,7 +190,7 @@ function render(){
     const maxA = Math.max(1, ...P.accs.map(a => Math.abs(a.bal)));
     $('#view').innerHTML = `
       <div class="grid" style="margin-top:12px">
-        ${kpi('في البنوك والكاش', P.have, 'pos', '', 0)}
+        ${kpi('في البنوك', P.have, 'pos', '', 0)}
         ${kpi('ديون وأقساط', -P.owe, 'neg', '', 60)}
         ${kpi('أقساط كل شهر', P.monthly, '', '', 120)}
         ${kpi('صرفت الشهر ده', P.spent, '', '', 180)}
