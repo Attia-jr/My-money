@@ -436,6 +436,8 @@ function autoSave(txt,quiet){
   if(r.stmt){const c=acc(r.acc);if(!c){if(quiet)return 'skip';toast('Card statement: add your credit card first');return}c.stmt={amt:r.amt,due:r.due,at:today()};saveProfile();render();if(quiet)return true;toast('Statement noted: '+money(r.amt)+(r.due?' due '+new Date(r.due+'T12:00').toLocaleDateString(LOC,{day:'numeric',month:'short'}):''));location.hash='#accounts';return}
   {const dd=x=>new Date(x+'T12:00').getTime(),near=t=>Math.abs(t.amt-r.amt)<0.01&&Math.abs(dd(t.date)-dd(r.date||today()))<=3*864e5;
     if(r.kind==='inc'&&(acc(r.acc)||{}).type==='card'){const tr=[...S.tx.values()].find(t=>t.kind==='trf'&&t.to===r.acc&&near(t));if(tr){if(!tr.h2){tr.h2=r.h;putTx(tr)}if(quiet)return 'dup';toast('Card payment already saved');location.hash='#home';return}}
+    // the receiving bank's message for a transfer already saved between my own accounts: not new income
+    if(r.kind==='inc'&&(acc(r.acc)||{}).type!=='card'){const tr=[...S.tx.values()].find(t=>t.kind==='trf'&&t.to===r.acc&&!t.h2&&near(t));if(tr){tr.h2=r.h;putTx(tr);if(quiet)return 'dup';toast('Transfer already saved');location.hash='#home';return}}
     if(r.kind==='trf'&&r.payCard){const ci=[...S.tx.values()].find(t=>t.kind==='inc'&&t.acc===r.to&&near(t));if(ci){r.h2=ci.h;delTx(ci.id)}}}
   const tw=twin(r);if(tw){if(r.rc){if(quiet)return 'dup';toast('Already saved from your bank message');location.hash='#home';return}if(tw.rc)delTx(tw.id)}
   pending=[r];const o=findPair(r);
@@ -478,10 +480,10 @@ function detail(k){const list=[...S.tx.values()].filter(t=>t.date&&t.date.starts
   const accLine=(a,v,sub)=>`<button class="row" data-a2="${esc(a.id)}"><span style="display:flex;align-items:center;min-width:0">${logoOf(a)}${esc(a.name)}</span><span class="a ${v<0?'out':''}">${money(v)}</span>${sub?`<span class="m">${sub}</span>`:''}</button>`;
   const o=haveOwe();const H=S.profile.hold||[];let T='',B='',sum=null;
   const inn=list.filter(isInc),exp=list.filter(t=>t.kind==='exp');const si=inn.reduce((s,t)=>s+t.amt,0),se=exp.reduce((s,t)=>s+t.amt,0);
-  if(k==='have'){T='I have';B=S.profile.accounts.filter(a=>nowBal(a)>=0).map(a=>accLine(a,nowBal(a))).join('');sum=o.have}
-  else if(k==='owe'){T='I owe this month';B=S.profile.accounts.filter(a=>nowBal(a)<0).map(a=>{const m=monthDue(a);return accLine(a,nowBal(a),m&&m.d?'Due '+esc(new Date(m.d+'T12:00').toLocaleDateString(LOC,{day:'numeric',month:'short'})):'')}).join('');sum=o.owe}
+  if(k==='have'){T='I have';B=S.profile.accounts.filter(a=>counted(a)&&nowBal(a)>=0).map(a=>accLine(a,nowBal(a))).join('');sum=o.have}
+  else if(k==='owe'){T='I owe this month';B=S.profile.accounts.filter(a=>counted(a)&&nowBal(a)<0).map(a=>{const m=monthDue(a);return accLine(a,nowBal(a),m&&m.d?'Due '+esc(new Date(m.d+'T12:00').toLocaleDateString(LOC,{day:'numeric',month:'short'})):'')}).join('');sum=o.owe}
   else if(k==='total'){T='Total';B=line('I have',money(o.have),'in')+line('I owe this month','−'+money(o.owe),'out');sum=o.have-o.owe}
-  else if(k==='worth'){T='Everything together';B=S.profile.accounts.map(a=>accLine(a,balance(a))).join('')+line('Savings (gold, currency)',money(savTot()))+line('Investments',money(invTot()));sum=worth()}
+  else if(k==='worth'){T='Everything together';B=S.profile.accounts.filter(counted).map(a=>accLine(a,balance(a))).join('')+line('Savings (gold, currency)',money(savTot()))+line('Investments',money(invTot()));sum=worth()}
   else if(k==='sav'){T='Savings (gold, currency)';B=H.filter(h=>h.kind!=='stock').map(savRow).join('');sum=savTot()}
   else if(k==='inv'){T='Investments';const I=H.filter(h=>h.kind==='stock');const P=I.map(plOf).filter(Boolean);B=I.map(stkRow).join('');if(P.length){const v=P.reduce((s,p)=>s+p.v,0),c=P.reduce((s,p)=>s+p.cost,0);B=line(v<0?'Loss so far':'Profit so far',plTxt({v,pct:c?v/c*100:0}))+B}sum=invTot()}
   else if(k==='inc'){T='Income';B=inn.map(rowHTML).join('');sum=si}
@@ -630,12 +632,12 @@ function renderHome(){
   $('#v-home').innerHTML=`
   <div id="qaSlot"></div>
   <div class="top"><div class="mon"><button class="ib" id="pm" aria-label="Previous month">‹</button><b>${new Date(y,m-1,15).toLocaleDateString(LOC,{month:'long',year:'numeric'})}</b><button class="ib" id="nm" aria-label="Next month">›</button></div><a class="ib" href="dash.html" aria-label="Dashboard" title="Dashboard" style="display:inline-grid;place-items:center;text-decoration:none"><img src="img/3d/bar_chart.png" alt="" width="22" height="22"></a></div>
-  <div class="stamp"><div class="sp2"><div data-det="spent"><div class="lbl">Spent this month</div><div class="big">${money(out)}</div></div><div data-det="today"><div class="lbl">Spent today</div><div class="big sm">${money(spentToday())}</div></div></div>
+  <div class="stamp"><div class="sp2"><div data-det="have"><div class="lbl">I have</div><div class="big">${money(haveOwe().have)}</div></div><div data-det="spent"><div class="lbl">Spent this month</div><div class="big sm">${money(out)}</div></div></div>
    <div class="trio"><div data-det="inc">Income<b class="in">${money(inn)}</b></div><div data-det="net">Net<b class="${inn-out<0?'out':'in'}">${inn-out<0?'−':''}${money(Math.abs(inn-out))}</b></div><div data-det="entries">Entries<b>${list.length}</b></div></div>
-   <div class="trio" style="margin-top:6px">${(()=>{const o=haveOwe();return `<div data-det="have">I have<b class="in">${money(o.have)}</b></div><div data-det="owe">I owe this month<b class="${o.owe?'out':''}">${money(o.owe)}</b></div><div data-det="total">Total<b class="${o.have-o.owe<0?'out':'in'}">${money(o.have-o.owe)}</b></div>`})()}</div><div class="trio" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-top:6px"><div data-det="sav">Savings (gold, currency)<b>${money(savTot())}</b></div><div data-det="inv">Investments<b>${money(invTot())}</b></div></div>
+   <div class="trio" style="margin-top:6px">${(()=>{const o=haveOwe();return `<div data-det="today">Spent today<b>${money(spentToday())}</b></div><div data-det="owe">I owe this month<b class="${o.owe?'out':''}">${money(o.owe)}</b></div><div data-det="total">Total<b class="${o.have-o.owe<0?'out':'in'}">${money(o.have-o.owe)}</b></div>`})()}</div><div class="trio" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-top:6px"><div data-det="sav">Savings (gold, currency)<b>${money(savTot())}</b></div><div data-det="inv">Investments<b>${money(invTot())}</b></div></div>
    <div class="bars">${cats.map(([c,v])=>`<button class="bar" data-q="${esc((cat(c)||{}).name||'Other')}"><span>${esc((cat(c)||{}).name||'Other')}</span><span>${money(v)} · ${Math.round(v/out*100)}%</span><i><em style="width:${(v/max*100).toFixed(1)}%"></em></i></button>`).join('')||'<div class="empty">No spending logged this month yet. Tap Add, or paste a bank SMS.</div>'}</div></div>
   ${insHTML()}
-  <h2>Accounts</h2><div class="accs">${S.profile.accounts.map(a=>{const pl=!!planState(a);const b=pl?balance(a):nowBal(a);return `<button class="acc" data-acc="${esc(a.id)}">${logoOf(a)}<small>${esc(a.name)}</small>${a.type==='card'?`<small>I owe</small><b class="${balance(a)<0?'out':''}">${money(Math.max(0,-balance(a)))}</b>`:`<b class="${b<0&&!pl?'out':''}" style="${pl?'color:var(--mute)':''}">${money(b)}</b>`}${a.type==='card'?cardLine(a):pl?`<small>Not counted · this month ${monthDue(a).due?money(monthDue(a).due)+' due':'paid'}</small>`:''}</button>`}).join('')}</div>
+  <h2>Accounts</h2><div class="accs">${S.profile.accounts.map(a=>{const pl=!!planState(a);const b=pl?balance(a):nowBal(a);return `<button class="acc" data-acc="${esc(a.id)}">${logoOf(a)}<small>${esc(a.name)}</small>${a.type==='card'?`<small>I owe</small><b class="${balance(a)<0?'out':''}">${money(Math.max(0,-balance(a)))}</b>`:`<b class="${b<0&&!pl?'out':''}" style="${pl?'color:var(--mute)':''}">${money(b)}</b>`}${a.type==='card'?cardLine(a):pl?`<small>Not counted · this month ${monthDue(a).due?money(monthDue(a).due)+' due':'paid'}</small>`:counted(a)?'':'<small>Not counted in Total</small>'}</button>`}).join('')}</div>
   ${homeHold()}
   <h2>Entries</h2><input class="search" id="q" type="search" placeholder="Search merchant, category, amount" value="${esc(q)}">
   ${rows||'<div class="empty">Nothing here.</div>'}`;
@@ -667,8 +669,11 @@ function bindRows(scope){document.querySelectorAll(scope+' .row[data-tx]').forEa
 function shut(sw){delete sw.dataset.open;const r=sw.querySelector('.row');if(r)r.style.transform=''}
 function shift(d){let [y,m]=S.month.split('-').map(Number);m+=d;if(m<1){m=12;y--}if(m>12){m=1;y++}S.month=`${y}-${pad(m)}`;renderHome()}
 
+// InstaPay takes 0.1% (at least 0.5, at most 20) on top of what is sent; returns the fee inside a total, or 0 if it doesn't fit
+function ipnFee(v){for(const n of [v-20,Math.round(v/1.001*100)/100,v-0.5]){if(!(n>0))continue;const f=Math.min(20,Math.max(0.5,n*0.001));if(Math.abs(n+f-v)<0.011)return Math.round((v-n)*100)/100}return 0}
 function renderAdd(el,t){
   const isNew=!t||!!t._new;if(t&&t._new){t={...t};delete t._new}t=t?{...t}:{id:uid(),date:today(),amt:'',kind:'exp',acc:(S.profile.accounts[0]||{}).id,to:'',cat:'',merchant:'',note:'',src:'manual'};
+  const was=isNew?null:{...t};
   const draw=()=>{
     {const A=S.profile.accounts,ca=A.find(x=>x.id===t.acc);const okF=x=>t.kind==='trf'?['cash','bank','wallet'].includes(x.type):t.kind==='inc'?x.type!=='card'&&x.type!=='loan':true;if(isNew&&(!ca||!okF(ca))){const f=A.find(okF);if(f)t.acc=f.id}if(t.kind==='trf'&&t.to===t.acc)t.to=(A.find(x=>x.id!==t.acc&&(x.type==='card'||x.type==='loan'))||A.find(x=>x.id!==t.acc)||{}).id||''}
     const cs=S.profile.cats.filter(c=>c.kind===(t.kind==='inc'?'inc':'exp'));
@@ -690,7 +695,9 @@ function renderAdd(el,t){
       if(!(v>0)){toast('Enter an amount');$('#f-amt').focus();return}
       if(t.kind==='trf'&&t.to===t.acc){toast('Pick two different accounts');return}
       if(t.kind!=='trf'&&!t.cat)t.cat=(S.profile.cats.find(c=>c.kind===(t.kind==='inc'?'inc':'exp')&&/other/i.test(c.name))||{}).id||'';
-      const rec={id:t.id,date:t.date,amt:v,kind:t.kind,acc:t.acc,to:t.kind==='trf'?t.to:'',cat:t.kind==='trf'?'':t.cat,merchant:t.kind==='trf'?'':t.merchant,note:t.note,src:t.src||'manual',ts:t.ts||Date.now()};if(t.h)rec.h=t.h;if(t.plan)rec.plan=t.plan;
+      const rec={id:t.id,date:t.date,amt:v,kind:t.kind,acc:t.acc,to:t.kind==='trf'?t.to:'',cat:t.kind==='trf'?'':t.cat,merchant:t.kind==='trf'?'':t.merchant,note:t.note,src:t.src||'manual',ts:t.ts||Date.now()};if(t.h)rec.h=t.h;if(t.h2)rec.h2=t.h2;if(t.plan)rec.plan=t.plan;
+      // an InstaPay expense turned into a transfer: only the net amount reaches the other account, the rest is the fee
+      if(was&&was.kind==='exp'&&rec.kind==='trf'&&was.src==='sms'&&/^InstaPay/i.test(was.merchant||'')&&v===+was.amt){const fee=ipnFee(v);if(fee>0){rec.amt=Math.round((v-fee)*100)/100;putTx({id:uid(),date:rec.date,amt:fee,kind:'exp',acc:rec.acc,to:'',cat:(cat('bills')?'bills':'other'),merchant:'Transfer fee',note:'',src:'sms',ts:Date.now()})}}
       learn(rec);putTx(rec);toast(isNew?'Saved':'Updated');
       if(el.id==='sheetBody')closeSheet();else{S.month=rec.date.slice(0,7);location.hash='#home'}};
     if($('#f-del'))$('#f-del').onclick=()=>{const old=S.tx.get(t.id);delTx(t.id);closeSheet();render();toast('Entry deleted',()=>{putTx(old);render()})};
@@ -746,10 +753,10 @@ function savePending(i,quiet){const p=pending[i];applyAcc(p);const rec={id:p.id,
 
 /* accounts */
 function renderAccounts(){
-  const total=S.profile.accounts.reduce((s,a)=>s+nowBal(a),0);
+  const total=S.profile.accounts.filter(counted).reduce((s,a)=>s+nowBal(a),0);
   $('#v-accounts').innerHTML=`<h2 style="margin-top:8px">Accounts</h2>
   <div class="stamp"><div data-det="total"><div class="lbl">Total</div><div class="big" style="color:var(${total<0?'--red':'--ink'})">${money(total)}</div></div><div class="trio" style="grid-template-columns:repeat(2,minmax(0,1fr))">${(()=>{const o=haveOwe();return `<div data-det="have">I have<b class="in">${money(o.have)}</b></div><div data-det="owe">I owe this month<b class="${o.owe?'out':''}">${money(o.owe)}</b></div>`})()}</div><div class="trio"><div data-det="sav">Savings (gold, currency)<b>${money(savTot())}</b></div><div data-det="inv">Investments<b>${money(invTot())}</b></div><div data-det="worth">Everything together<b class="${worth()<0?'out':'in'}">${money(worth())}</b><small style="display:block;font-size:11px">incl. all debts</small></div></div></div>
-  <div class="panel" style="margin-top:14px">${S.profile.accounts.map(a=>`<button class="row" data-a="${esc(a.id)}"><span style="display:flex;align-items:center;min-width:0">${logoOf(a)}${esc(a.name)}</span>${planState(a)?`<span class="a" style="color:var(--mute)">${money(balance(a))}</span>`:`<span class="a ${nowBal(a)<0?'out':''}">${money(nowBal(a))}</span>`}<span class="m">${esc({cash:'Cash',bank:'Bank account',card:'Credit card',wallet:'Wallet / InstaPay',loan:'Installments'}[a.type]||a.type)}${a.type==='card'&&a.limit?' · Limit '+money(a.limit)+' · Left '+money(Math.max(0,a.limit+Math.min(0,balance(a)))):''}${planLine(a)}${a.keys?' · SMS match: '+esc(a.keys):''}</span></button>`).join('')}</div>
+  <div class="panel" style="margin-top:14px">${S.profile.accounts.map(a=>`<button class="row" data-a="${esc(a.id)}"><span style="display:flex;align-items:center;min-width:0">${logoOf(a)}${esc(a.name)}</span>${planState(a)?`<span class="a" style="color:var(--mute)">${money(balance(a))}</span>`:`<span class="a ${nowBal(a)<0?'out':''}">${money(nowBal(a))}</span>`}<span class="m">${esc({cash:'Cash',bank:'Bank account',card:'Credit card',wallet:'Wallet / InstaPay',loan:'Installments'}[a.type]||a.type)}${a.type==='card'&&a.limit?' · Limit '+money(a.limit)+' · Left '+money(Math.max(0,a.limit+Math.min(0,balance(a)))):''}${planLine(a)}${counted(a)?'':' · Not counted in Total'}${a.keys?' · SMS match: '+esc(a.keys):''}</span></button>`).join('')}</div>
   ${instHTML()}
   <button class="btn" id="addAcc">Add account</button>
   ${ownHTML()}
@@ -760,8 +767,10 @@ function renderAccounts(){
 function monthDue(a){const ps=planState(a);if(!ps)return null;const mo=today().slice(0,7);const d=planDues(a).find(x=>x.startsWith(mo));
   const paid=[...S.tx.values()].some(t=>t.kind==='trf'&&t.to===a.id&&t.date.startsWith(mo));return {d,due:d&&d>today()&&!paid&&balance(a)<0?Math.min(a.plan.mon,-balance(a)):0}}
 function cardLine(a){const o=Math.max(0,-balance(a)),L=+a.limit||0;const st=a.stmt&&a.stmt.due&&a.stmt.due>=today()&&o>0?`<small class="out">Pay ${money(Math.min(o,a.stmt.amt))} by ${new Date(a.stmt.due+'T12:00').toLocaleDateString(LOC,{day:'numeric',month:'short'})}</small>`:'';return (L?`<small>Limit ${money(L)} · Left ${money(Math.max(0,L-o))}</small>`:'')+st}
-const worth=()=>S.profile.accounts.reduce((t,a)=>t+balance(a),0)+savTot()+invTot();
-function haveOwe(){let have=0,owe=0;for(const a of S.profile.accounts){const b=nowBal(a);if(b>=0)have+=b;else owe-=b}return {have,owe}}
+const worth=()=>S.profile.accounts.filter(counted).reduce((t,a)=>t+balance(a),0)+savTot()+invTot();
+/* The DynamicsLink account mirrors company entries; that money lands in a real bank account, so counting it too would count it twice. */
+const counted=a=>a.id!=='dynamics';
+function haveOwe(){let have=0,owe=0;for(const a of S.profile.accounts.filter(counted)){const b=nowBal(a);if(b>=0)have+=b;else owe-=b}return {have,owe}}
 function nowBal(a){const m=monthDue(a);return m?(m.due?-m.due:0):balance(a)}
 function planLine(a){const ps=planState(a);if(!ps)return '';const m=monthDue(a);const dd=x=>esc(new Date(x+'T12:00').toLocaleDateString(LOC,{day:'numeric',month:'short'}));
   return ` · Not counted in Total · ${m.due?'This month: '+money(m.due)+' due '+dd(m.d):'This month: paid'} · ${money(a.plan.mon)} a month, ${ps.left} left`}

@@ -158,7 +158,7 @@ function balance(a){ let b = +a.opening || 0; for(const t of D.tx){ if(t.acc ===
 function personal(){
   const A = D.profile.accounts || [];
   const accs = A.map(a => ({...a, bal: balance(a)}));
-  const liquid = accs.filter(a => ['cash','bank','wallet'].includes(a.type));
+  const liquid = accs.filter(a => ['cash','bank','wallet'].includes(a.type) && a.id !== 'dynamics'); // company mirror account, would count twice
   const debts = accs.filter(a => ['loan','card'].includes(a.type) && a.bal < 0);
   const have = liquid.reduce((s, a) => s + a.bal, 0);
   const owe = debts.reduce((s, a) => s - a.bal, 0);
