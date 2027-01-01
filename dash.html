@@ -3,61 +3,64 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0b0c1d">
+<meta name="theme-color" content="#0e0f1c">
 <meta name="robots" content="noindex,nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Manny · لوحة الفلوس</title>
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <script src="config.js"></script>
 <script src="vendor/supabase.js"></script>
 <style>
 @font-face{font-family:Manny;src:url(fonts/manny.woff2) format('woff2');font-display:swap}
-:root{--bg:#0b0c1d;--card:rgba(255,255,255,.055);--line:rgba(255,255,255,.09);--ink:#eef0ff;--mute:#9b9ebd;--green:#5ee0a0;--red:#ff6b7d;--blue:#6d8bff;--violet:#a173ff;--amber:#ffc35c}
+:root{color-scheme:dark;--bg:#0e0f1c;--card:#1a1b2e;--soft:#272943;--line:#343657;--ink:#eef0ff;--mute:#a3a6c4;--green:#5ee0a0;--red:#ff7f8e;--brand:#a49eff;--act:#6257f2}
 *{box-sizing:border-box}
-html,body{margin:0;overflow-x:hidden;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;-webkit-font-smoothing:antialiased}
-body{min-height:100vh;padding:env(safe-area-inset-top) 0 calc(24px + env(safe-area-inset-bottom));background:radial-gradient(120% 60% at 100% 0,#2a1d6b 0,transparent 60%),radial-gradient(90% 50% at 0 10%,#14306e 0,transparent 55%),var(--bg);background-attachment:fixed}
+html,body{margin:0;overflow-x:hidden;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,"IBM Plex Sans Arabic",system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;-webkit-font-smoothing:antialiased}
+body{min-height:100vh;padding:env(safe-area-inset-top) 0 calc(24px + env(safe-area-inset-bottom));background:var(--bg)}
 .wrap{max-width:760px;margin:0 auto;padding:0 16px}
 header{display:flex;align-items:center;justify-content:space-between;padding:14px 0 6px}
 header h1{font-size:18px;margin:0;font-weight:700}
-header small{color:var(--mute);display:block;font-size:12px}
-.ib{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;height:38px;min-width:38px;padding:0 10px;font:inherit;font-size:13px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+header small{color:var(--mute);display:block;font-size:13px}
+.ib{border:0;background:var(--card);color:var(--ink);border-radius:999px;height:44px;min-width:44px;justify-content:center;padding:0 10px;font:inherit;font-size:13px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
 .tools{display:flex;gap:8px}
 #stage{position:relative;height:300px;margin:6px -16px 0;touch-action:pan-y}
 #stage canvas{display:block;width:100%;height:100%}
-#stage .cap{position:absolute;inset:auto 16px 6px;display:flex;justify-content:space-between;font-size:12px;color:var(--mute);pointer-events:none}
+#stage .cap{position:absolute;inset:auto 16px 6px;display:flex;justify-content:space-between;font-size:13px;color:var(--mute);pointer-events:none}
 .hero{text-align:center;margin-top:8px}
 .hero .lbl{color:var(--mute);font-size:13px}
-.hero .big{font-size:clamp(34px,10vw,48px);font-weight:800;letter-spacing:-.02em;line-height:1.1;direction:ltr;unicode-bidi:isolate}
+.hero .big{font-size:clamp(34px,10vw,48px);font-weight:700;font-family:Poppins,Inter,sans-serif;letter-spacing:-.03em;line-height:1.1;direction:ltr;unicode-bidi:isolate}
 .hero .sub{display:flex;justify-content:center;gap:18px;margin-top:6px;font-size:13px;color:var(--mute)}
-.seg{display:flex;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px;margin:18px 0 6px}
-.seg button{flex:1;border:0;background:transparent;color:var(--mute);font:inherit;font-weight:600;padding:9px;border-radius:10px;cursor:pointer}
-.seg button[aria-pressed=true]{background:linear-gradient(135deg,#3b5bfd,#7b2ff7);color:#fff}
-h2{font-size:15px;margin:22px 0 10px;color:var(--mute);font-weight:600}
+.seg{display:flex;gap:4px;background:var(--card);border-radius:999px;padding:4px;margin:18px 0 6px}
+.seg button{flex:1;border:0;background:transparent;color:var(--mute);font:inherit;font-weight:600;padding:9px;min-height:44px;border-radius:999px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--act);color:#fff}
+h2{font-size:19px;margin:30px 2px 12px;font-weight:700}
 .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
 @media(min-width:620px){.grid{grid-template-columns:repeat(3,1fr)}}
-.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);transform:translateY(14px);opacity:0;animation:up .6s cubic-bezier(.2,.8,.2,1) forwards}
+.card{background:var(--card);border-radius:22px;padding:16px;transform:translateY(14px);opacity:0;animation:up .6s cubic-bezier(.2,.8,.2,1) forwards}
 @keyframes up{to{transform:none;opacity:1}}
-.kpi small{color:var(--mute);font-size:12px;display:block}
-.kpi b{font-size:20px;display:block;margin-top:2px;direction:ltr;unicode-bidi:isolate;text-align:right}
-.kpi i{font-style:normal;font-size:12px;color:var(--mute)}
+.kpi small{color:var(--mute);font-size:13px;display:block}
+.kpi b{font:600 20px/1.4 Poppins,Inter,sans-serif;display:block;margin-top:2px;direction:ltr;unicode-bidi:isolate;text-align:right}
+.kpi i{font-style:normal;font-size:13px;color:var(--mute)}
 .pos{color:var(--green)}.neg{color:var(--red)}
-.list .r{display:grid;grid-template-columns:1fr auto;gap:4px 10px;padding:9px 0;border-bottom:1px solid var(--line)}
+.list .r{display:grid;grid-template-columns:1fr auto;gap:6px 10px;padding:10px 0}
 .list .r:last-child{border:0}
-.list .r .v{direction:ltr;unicode-bidi:isolate;font-weight:600}
-.bar{grid-column:1/-1;height:7px;border-radius:9px;background:rgba(255,255,255,.07);overflow:hidden}
-.bar span{display:block;height:100%;width:0;border-radius:9px;background:linear-gradient(90deg,var(--blue),var(--violet));transition:width 1.1s cubic-bezier(.2,.8,.2,1)}
-.bar.red span{background:linear-gradient(90deg,#ff8a6b,var(--red))}
-.bar.green span{background:linear-gradient(90deg,#3fd08a,var(--green))}
-.note{color:var(--mute);font-size:12px;margin-top:8px}
+.list .r .v{direction:ltr;unicode-bidi:isolate;font-weight:600;font-family:Poppins,Inter,sans-serif}
+:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+.bar{grid-column:1/-1;height:7px;border-radius:9px;background:var(--soft);overflow:hidden}
+.bar span{display:block;height:100%;width:0;border-radius:9px;background:var(--brand);transition:width 1.1s cubic-bezier(.2,.8,.2,1)}
+.bar.red span{background:var(--red)}
+.bar.green span{background:var(--green)}
+.note{color:var(--mute);font-size:13px;margin-top:8px}
 .empty{color:var(--mute);font-size:13px;text-align:center;padding:18px 6px}
 .hide .v,.hide .kpi b,.hide .big,.hide .amt{filter:blur(9px)}
 #login{max-width:360px;margin:12vh auto 0;padding:0 18px}
 #login h1{font-size:22px;margin:0 0 4px}
 #login p{color:var(--mute);margin:0 0 18px}
 #login input{width:100%;margin-bottom:10px;padding:13px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit}
-#login button{width:100%;padding:13px;border:0;border-radius:12px;background:linear-gradient(135deg,#3b5bfd,#7b2ff7);color:#fff;font:inherit;font-weight:700;cursor:pointer}
+#login button{width:100%;padding:13px;border:0;border-radius:12px;background:var(--act);color:#fff;font:inherit;font-weight:700;cursor:pointer}
 #login .err{color:var(--red);min-height:22px;font-size:13px}
 .agents{display:grid;gap:10px;margin-top:12px}
 .agent{display:flex;gap:12px;align-items:center;text-align:start;width:100%;color:var(--ink);font:inherit;cursor:pointer}
@@ -65,12 +68,12 @@ h2{font-size:15px;margin:22px 0 10px;color:var(--mute);font-weight:600}
 .agent b{display:block}.agent small{color:var(--mute)}
 .chat{display:flex;flex-direction:column;gap:8px;margin-top:12px;min-height:40vh}
 .msg{max-width:88%;padding:10px 13px;border-radius:16px;white-space:pre-wrap;word-wrap:break-word;line-height:1.55}
-.msg.u{align-self:flex-start;background:linear-gradient(135deg,#3b5bfd,#7b2ff7);color:#fff;border-end-start-radius:4px}
+.msg.u{align-self:flex-start;background:var(--act);color:#fff;border-end-start-radius:4px}
 .msg.a{align-self:flex-end;background:var(--card);border:1px solid var(--line);border-end-end-radius:4px}
 .msg.a:empty::after{content:'…';animation:blink 1s infinite}@keyframes blink{50%{opacity:.3}}
 .composer{position:sticky;bottom:0;display:flex;gap:8px;padding:10px 0 calc(8px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 30%)}
 .composer textarea{flex:1;resize:none;min-height:46px;max-height:140px;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:#14152b;color:var(--ink);font:inherit}
-.composer button{border:0;border-radius:14px;padding:0 16px;background:linear-gradient(135deg,#3b5bfd,#7b2ff7);color:#fff;font:inherit;font-weight:700}
+.composer button{border:0;border-radius:14px;padding:0 16px;background:var(--act);color:#fff;font:inherit;font-weight:700}
 .chatbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;font-size:13px;color:var(--mute)}
 .chatbar label{display:flex;gap:6px;align-items:center}
 [hidden]{display:none!important}
@@ -88,7 +91,7 @@ h2{font-size:15px;margin:22px 0 10px;color:var(--mute);font-weight:600}
   <div class="wrap">
     <header>
       <div><h1>لوحة الفلوس</h1><small id="upd">جاري التحميل…</small></div>
-      <div class="tools"><button class="ib" id="eye" aria-label="إخفاء المبالغ">👁</button><a class="ib" href="./">Manny</a></div>
+      <div class="tools"><button class="ib" id="eye" aria-label="إخفاء المبالغ"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button><a class="ib" href="./">Manny</a></div>
     </header>
   </div>
   <div id="stage" aria-hidden="true"><div class="cap"><span id="capL"></span><span>اسحب عشان تلف</span></div></div>
@@ -154,6 +157,10 @@ async function load(uid){
   fetch('api/agent').then(r => r.json()).then(j => { if(j && j.ready) document.querySelector('[data-v=ag]').hidden = false; }).catch(() => {});
 }
 
+// Manny stores its default names in English; this page is Arabic only
+const AR_N = {'Food & dining':'أكل ومطاعم','Groceries':'سوبرماركت','Transport & fuel':'مواصلات وبنزين','Bills & phone':'فواتير وموبايل','Shopping':'مشتريات','Health':'صحة','Home & rent':'بيت وإيجار','Entertainment':'ترفيه','Family':'العيلة','Education':'تعليم','Other':'حاجات تانية','Cash':'كاش'};
+const arName = n => AR_N[n] || String(n || '').replace(/^(.+) credit card$/, '$1 كريديت كارد');
+
 // ---------- personal math (same rules as Manny) ----------
 function balance(a){ let b = +a.opening || 0; for(const t of D.tx){ if(t.acc === a.id) b += t.kind === 'inc' ? t.amt : -t.amt; if(t.kind === 'trf' && t.to === a.id) b += t.amt; } return b; }
 function personal(){
@@ -170,7 +177,7 @@ function personal(){
   const spent = mon.filter(t => t.kind === 'exp').reduce((s, t) => s + t.amt, 0);
   const income = mon.filter(t => t.kind === 'inc' && !['card','loan'].includes(accType(t.acc))).reduce((s, t) => s + t.amt, 0);
   const by = {}; for(const t of mon) if(t.kind === 'exp') by[t.cat || 'other'] = (by[t.cat || 'other'] || 0) + t.amt;
-  const catName = id => ((D.profile.cats || []).find(c => c.id === id) || {}).name || (id === 'other' ? 'حاجات تانية' : id);
+  const catName = id => arName(((D.profile.cats || []).find(c => c.id === id) || {}).name || (id === 'other' ? 'Other' : id));
   const cats = Object.entries(by).map(([k, v]) => ({name: catName(k), v})).sort((a, b) => b.v - a.v);
   return {accs, liquid, debts, have, owe, monthly, spent, income, cats};
 }
@@ -198,7 +205,7 @@ function render(){
         ${inc ? kpi('دخلك الشهري التقريبي', inc, 'pos', 'مرتب + سحب أرباح', 300) : ''}
       </div>
       <h2>الحسابات</h2>
-      <div class="card list">${P.accs.map(a => barRow(a.name, a.bal, maxA, a.bal < 0 ? 'red' : 'green', a.type === 'loan' && a.plan ? `· ${money(a.plan.mon)} في الشهر` : '')).join('') || '<div class="empty">مفيش حسابات</div>'}</div>
+      <div class="card list">${P.accs.map(a => barRow(arName(a.name), a.bal, maxA, a.bal < 0 ? 'red' : 'green', a.type === 'loan' && a.plan ? `· ${money(a.plan.mon)} في الشهر` : '')).join('') || '<div class="empty">مفيش حسابات</div>'}</div>
       <h2>صرفت على إيه الشهر ده</h2>
       <div class="card list">${P.cats.length ? P.cats.map(c => barRow(c.name, c.v, P.cats[0].v)).join('') : '<div class="empty">مفيش مصاريف الشهر ده لسه</div>'}</div>
       ${debtsCard(P)}`;
