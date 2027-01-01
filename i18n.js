@@ -39,7 +39,7 @@ var D={
 'Loan / installments (car, Souhoola, valU…)':'قرض / أقساط (عربية، سهولة، ڤاليو…)','Amount you owe today (EGP)':'المبلغ اللي عليك النهارده (ج.م)','Balance today (EGP)':'الرصيد النهارده (ج.م)',
 'Paying it in installments? (optional)':'بتدفعه أقساط؟ (اختياري)','I pay a month (EGP)':'بدفع في الشهر (ج.م)','Months left':'الشهور الباقية','Payment day of the month':'يوم الدفع في الشهر','e.g. 25':'مثلًا 25',
 "I already paid this month's installment":'دفعت قسط الشهر ده خلاص',
-'Fill one of the two, I work out the other from what you owe. Each month on that day the amount comes off what you owe, unless you already logged a payment to this account that month.':'اكتب واحدة من الاتنين وأنا أحسب التانية من المبلغ اللي عليك. كل شهر في اليوم ده القسط بيتخصم من اللي عليك، إلا لو سجلت تحويل للحساب ده في نفس الشهر.',
+'Fill one of the two, I work out the other from what you owe. The amount comes off what you owe only when you log the payment.':'اكتب واحدة من الاتنين وأنا أحسب التانية من المبلغ اللي عليك. القسط بينقص من اللي عليك بس لما دفعته تتسجل.',
 'SMS match words':'كلمات الرسائل','e.g. CIB, 1234':'مثلًا CIB, 1234','Comma separated. A message containing any of these words goes to this account. The last 4 digits of your card work best.':'افصل بينهم بفاصلة. أي رسالة فيها كلمة منهم بتروح للحساب ده. آخر 4 أرقام من الكارت أحسن حاجة.',
 'Delete account':'حذف الحساب','Give it a name':'اكتب اسم','This account has entries. Rename it instead.':'الحساب ده عليه عمليات. غير اسمه بدل ما تحذفه.',
 'Categories':'الفئات','Add expense category':'فئة مصروف جديدة','Add income category':'فئة دخل جديدة','Bank SMS, automatic (iPhone)':'رسائل البنك أوتوماتيك (آيفون)',
