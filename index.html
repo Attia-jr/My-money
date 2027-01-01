@@ -267,10 +267,6 @@ body.hide .pv{filter:blur(9px);user-select:none}
 .more{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:48px;color:var(--brand);font-weight:600;font-size:14.5px}.more span:first-child{display:flex;align-items:center;gap:8px}.more svg,.nt1 svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .sp{padding:16px 16px 6px}.sv span{display:block;color:var(--mute);font-size:14px;font-weight:500}.sv b{display:block;width:max-content;direction:ltr;unicode-bidi:isolate;font:700 34px/1.15 Poppins,Inter,sans-serif;letter-spacing:-.03em}
 .io{display:flex;flex-wrap:wrap;gap:0 20px;color:var(--mute);font-size:14.5px}.io button{min-height:44px}.io b{font-weight:600;color:var(--ink);direction:ltr;unicode-bidi:isolate;display:inline-block}.io b.in{color:var(--green)}.io b.out{color:var(--red)}
-.cap{font-size:14px;color:var(--mute);margin-top:6px}.cap b{color:var(--ink);font-weight:600;display:inline-block}
-.days{display:flex;height:104px;margin-top:6px;touch-action:pan-y;cursor:pointer;border-radius:6px}.days i{flex:1;display:flex;align-items:flex-end;padding:0 1.5px;box-shadow:inset 0 -2px var(--soft)}.days u{display:block;width:100%;border-radius:4px 4px 0 0;background:color-mix(in srgb,var(--brand) 60%,var(--panel))}
-.days i.on{background:var(--soft);border-radius:4px 4px 0 0}.days i.on u{background:var(--brand)}
-.ax{display:flex;justify-content:space-between;color:var(--mute);font-size:12px;margin-top:4px}
 .nt1{display:flex;align-items:flex-start;gap:10px;background:var(--soft);border-radius:16px;padding:10px 4px 10px 12px;padding-inline:12px 4px;margin-top:10px}.nt1 svg{color:var(--brand);margin-top:2px}.nt1 .go{flex:1;padding:0}.nt1 b{display:block;font-size:14.5px;font-weight:600}.nt1 small{color:var(--mute);font-size:13px}.nt1 .ix{width:44px;height:44px;flex:none;color:var(--mute);font-size:20px;text-align:center;margin:-4px 0}
 .cts{margin-top:10px}.ct{grid-template-columns:40px minmax(0,1fr) auto;gap:6px 12px}.ct .av{width:40px;height:40px;grid-row:1/3}.ct .nm{align-self:end}.ct .am{align-self:end}.tk,.lim{grid-column:2/-1;height:6px;border-radius:3px;background:var(--soft);overflow:hidden;align-self:start}.tk em,.lim em{display:block;height:100%;border-radius:3px;background:var(--brand)}
 .lim{margin-top:8px}.lim em{background:var(--red)}
@@ -688,7 +684,7 @@ function insights(){const td=today(),mo=td.slice(0,7),A=S.profile.accounts,I=[];
   return I.filter(x=>!dis[x.k])}
 function showSubs(){const L=subsFound(),tot=L.reduce((t,x)=>t+x.amt,0);openSheet(B=>{B.innerHTML=`<h3>${L2('Monthly payments','المدفوعات الشهرية')}</h3><p class="note" data-nt>${L2('Payments that repeat every month with about the same amount. Cancel what you don’t use.','حاجات بتتخصم كل شهر بنفس المبلغ تقريباً. لو في حاجة مش بتستخدمها الغيها.')}</p><div class="panel" data-nt>${L.map(x=>`<div class="row"><span>${esc(x.name)}</span><span class="a out">−${money(x.amt)}</span><span class="m">${L2('Around day '+x.day+' each month','حوالي يوم '+x.day+' كل شهر')}</span></div>`).join('')}</div><p class="note" data-nt><b>${L2('Total','الإجمالي')}: ${money(tot)} ${L2('a month','في الشهر')} · ${money(tot*12)} ${L2('a year','في السنة')}</b></p>`})}
 /* ---------- Home: what I have, split into what is left and what is owed; then what is coming, spending, accounts ---------- */
-let HDAY='',CATALL=false,ENTALL=false;
+let CATALL=false,ENTALL=false;
 const dMon=x=>new Date(x+'T12:00').toLocaleDateString(LOC,{day:'numeric',month:'short'});
 const ICO={plus:'<path d="M12 5v14M5 12h14"/>',ok:'<path d="M5 13l4 4L19 7"/>',msg:'<path d="M4 5h16v11H8l-4 4z"/>',dash:'<path d="M5 20V11M12 20V4M19 20v-6"/>',rep:'<path d="M4 9a7 7 0 0 1 12-3l3 3M20 15a7 7 0 0 1-12 3l-3-3M19 4v5h-5M5 20v-5h5"/>',up:'<path d="M4 17l6-6 4 4 6-8M15 7h5v5"/>',cal:'<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/>'};
 const ico=p=>`<svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
@@ -704,12 +700,6 @@ function comingHTML(){const L=upcoming(),sb_=subsFound(),td=today();if(!L.length
   return `<h2 data-nt>${L2('Coming up','مدفوعات جاية')}</h2><div class="panel" data-nt>${L.slice(0,4).map(x=>{const n=dDiff(x.d,td),d=new Date(x.d+'T12:00');
     return `<button class="up${n<=3?' hot':''}" ${x.acc?`data-acc="${esc(x.acc)}"`:'data-subs'}><span class="dt"><b>${d.getDate()}</b>${esc(d.toLocaleDateString(LOC,{month:'short'}))}</span><span class="nm">${esc(x.n)}<small>${n>=0&&n<=10?`<em>${whenTxt(n)}</em> · `:''}${x.s}</small></span><span class="am pv">${x.est?'≈ ':''}${money(x.amt)}</span></button>`}).join('')}
   ${sb_.length?`<button class="more" data-subs><span>${ico(ICO.rep)}${L2(`All monthly payments (${sb_.length})`,`كل المدفوعات الشهرية (${sb_.length})`)}</span><span class="pv">${money(tot)}</span></button>`:''}</div>`}
-function dayBars(list,y,m){const n=new Date(y,m,0).getDate(),td=today(),mo=`${y}-${pad(m)}`,by={};
-  for(const t of list)if(t.kind==='exp')by[t.date]=(by[t.date]||0)+t.amt;const mx=Math.max(1,...Object.values(by));
-  const last=mo===td.slice(0,7)?+td.slice(8):n;if(!HDAY.startsWith(mo)||+HDAY.slice(8)>last)HDAY=`${mo}-${pad(last)}`;
-  const cap=d=>`${d===td?L2('Today','النهارده'):esc(new Date(d+'T12:00').toLocaleDateString(LOC,{weekday:'long',day:'numeric',month:'short'}))} <b class="pv">${money(by[d]||0)}</b>`;
-  return {cap,last,mo,html:`<div class="cap" id="dCap" data-nt>${cap(HDAY)}</div><div class="days" id="days" data-nt tabindex="0" role="slider" aria-label="${L2('Spending by day','المصروف يوم بيوم')}" aria-valuemin="1" aria-valuemax="${last}" aria-valuenow="${+HDAY.slice(8)}" aria-valuetext="${esc(dMon(HDAY)+': '+money(by[HDAY]||0))}">${Array.from({length:n},(_,i)=>{const d=`${mo}-${pad(i+1)}`,v=by[d]||0;
-    return `<i data-d="${d}" class="${i+1>last?'fut':''}${d===HDAY?' on':''}"><u style="height:${v?Math.max(5,v/mx*100).toFixed(1):0}%"></u></i>`}).join('')}</div><div class="ax" data-nt aria-hidden="true"><span>1</span><span>${Math.round(n/2)}</span><span>${n}</span></div>`,by}}
 function notesHTML(){if(S.month!==today().slice(0,7))return '';const I=insights().filter(x=>/^(pace|week)/.test(x.k));
   return I.map(x=>`<div class="nt1" data-ik="${esc(x.k)}" data-nt>${ico(x.wk?ICO.cal:ICO.up)}${x.qc?'<button class="go">':'<div class="go">'}<b>${esc(x.t)}</b><small>${esc(x.s)}</small>${x.qc?'</button>':'</div>'}<button class="ix" aria-label="${L2('Hide','إخفاء')}">&times;</button></div>`).join('')}
 function accRow(a){const pl=!!planState(a),b=pl?balance(a):nowBal(a),L=+a.limit||0,o=Math.max(0,-balance(a));let s='';
@@ -751,7 +741,6 @@ function renderHome(){
   for(const t of shown){if(t.date!==lastD){lastD=t.date;const d=new Date(t.date+'T12:00');rows+=`${rows?'</div>':''}<div class="day">${d.toLocaleDateString(LOC,{weekday:'short',day:'numeric',month:'short'})}</div><div class="panel">`}
     rows+=rowHTML(t)}
   if(rows)rows+='</div>';
-  const D=dayBars(list,y,m);
   $('#v-home').innerHTML=`<div class="hg">
   <div class="h1c">
   ${heroHTML()}
@@ -762,7 +751,7 @@ function renderHome(){
   <div class="hh"><h2 data-nt>${L2('Spending','المصروف')}</h2><div class="mon"><button class="ib" id="pm" aria-label="Previous month">‹</button><b>${new Date(y,m-1,15).toLocaleDateString(LOC,{month:'short',year:'numeric'})}</b><button class="ib" id="nm" aria-label="Next month" ${cur?'disabled':''}>›</button></div><a class="ib dsh" href="dash.html" aria-label="Dashboard">${ico(ICO.dash)}</a></div>
   <div class="panel sp" data-nt><button class="sv" data-det="spent"><span>${L2('Spent','صرفت')}</span><b class="pv">${money(out)}</b></button>
    <div class="io"><button data-det="inc">${L2('Income','دخل')} <b class="pv">${money(inn)}</b></button><button data-det="net">${L2('Net','الصافي')} <b class="pv ${inn-out<0?'out':inn>out?'in':''}">${inn-out<0?'−':inn>out?'+':''}${money(Math.abs(inn-out))}</b></button></div>
-   ${cats.length?D.html:`<div class="empty">${L2('No spending this month yet. Write it above, or paste a bank SMS.','مفيش مصاريف الشهر ده لسه. اكتبها فوق، أو الصق رسالة البنك.')}</div>`}
+   ${cats.length?'':`<div class="empty">${L2('No spending this month yet. Write it above, or paste a bank SMS.','مفيش مصاريف الشهر ده لسه. اكتبها فوق، أو الصق رسالة البنك.')}</div>`}
    ${notesHTML()}
    ${cats.length?`<div class="cts">${cats.slice(0,CATALL?99:4).map(([c,v])=>`<button class="ct" data-q="${esc((cat(c)||{}).name||'Other')}"><i class="av" aria-hidden="true"><svg viewBox="0 0 24 24">${CI[c]||CI.other}</svg></i><span class="nm">${esc(catNm(c))}</span><span class="am pv">${money(v)}</span><i class="tk"><em style="width:${(v/max*100).toFixed(1)}%"></em></i></button>`).join('')}</div>${cats.length>4?`<button class="more" id="catAll" aria-expanded="${CATALL}"><span>${CATALL?L2('Show fewer','أقل'):L2(`All ${cats.length} categories`,`كل الفئات (${cats.length})`)}</span></button>`:''}`:''}</div>
   <h2 id="entH">Entries</h2><input class="search" id="q" type="search" aria-label="Search merchant, category, amount" placeholder="Search merchant, category, amount" value="${esc(q)}">
@@ -784,10 +773,6 @@ function renderHome(){
   const I=insights();all('.nt1',el=>{const x=I.find(v=>v.k===el.dataset.ik);if(!x)return;
     el.querySelector('.ix').onclick=()=>{let dis={};try{dis=JSON.parse(localStorage.getItem('manny-dis')||'{}')}catch(_){}dis[x.k]=1;try{localStorage.setItem('manny-dis',JSON.stringify(dis))}catch(_){}el.remove()};
     if(x.qc)el.querySelector('.go').onclick=()=>find((cat(x.qc)||{}).name||'')});
-  const ds=$('#days');if(ds){const pick=d=>{const n=+d.slice(8);if(n<1||n>D.last)return;HDAY=d;ds.querySelectorAll('i').forEach(i=>i.classList.toggle('on',i.dataset.d===d));$('#dCap').innerHTML=D.cap(d);ds.setAttribute('aria-valuenow',n);ds.setAttribute('aria-valuetext',dMon(d)+': '+money(D.by[d]||0))};
-    const at=e=>{const r=ds.getBoundingClientRect(),f=(e.clientX-r.left)/r.width,n=ds.children.length;pick(`${D.mo}-${pad(Math.min(n,Math.max(1,Math.floor((ISAR?1-f:f)*n)+1)))}`)};
-    ds.onpointerdown=at;ds.onpointermove=e=>{if(e.pointerType==='mouse'||e.buttons)at(e)};
-    ds.onkeydown=e=>{const s={ArrowRight:ISAR?-1:1,ArrowLeft:ISAR?1:-1,ArrowUp:1,ArrowDown:-1}[e.key];if(!s)return;e.preventDefault();pick(`${D.mo}-${pad(+HDAY.slice(8)+s)}`)}}
   stockPrices();bindRows('#v-home');{const sl=$('#qaSlot');if(sl)sl.replaceWith(QA)}
   leanSet();{const o=haveOwe(),B=document.querySelectorAll('#v-home .sl2 b');roll($('#v-home .hv b'),'have',o.have);roll(B[0],'left',Math.abs(o.have-o.owe));roll(B[1],'owe',o.owe)}
 }
